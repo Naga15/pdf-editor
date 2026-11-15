@@ -1,0 +1,48 @@
+# Local PDF Editor
+
+A PDF editor that runs entirely on your own computer, inside your web browser. Nothing is installed, and your files are never uploaded anywhere.
+
+## How to get it
+
+1. On this page, click the green **Code** button, then **Download ZIP**.
+2. Unzip the downloaded file. Keep the whole folder together; the editor needs the `vendor` folder next to `index.html`.
+
+## How to run it
+
+**Windows:** double-click `index.html`. It opens in your browser (Edge or Chrome work best).
+
+**Mac:** double-click `index.html`. It opens in Safari or Chrome. Chrome is recommended.
+
+**Linux:** double-click `index.html`, or right-click it and choose to open it with Chrome, Chromium or Firefox.
+
+No internet connection is needed once you have the folder.
+
+## How to use it
+
+1. Click **Open PDF** (or drag a PDF onto the page).
+2. Pick a tool from the second row:
+   - **Edit text**: click existing text to change it.
+   - **Add text**: click anywhere and type.
+   - **Whiteout**: drag a box to cover something.
+   - **Highlight**: drag over text.
+   - **Draw**: freehand pen.
+   - **Sign**: draw your signature and place it. It is remembered for next time.
+   - **Image**: insert a picture.
+   - **✓ / ✗**: place tick or cross marks.
+3. Fillable form fields appear as blue boxes you can type into.
+4. Each page has **Rotate**, **↑**, **↓** and **Delete** buttons. **Add PDF** merges another PDF onto the end.
+5. Click **Save**. The edited copy is saved as a new file ending in `-edited.pdf`; your original is not changed.
+
+Shortcuts: Ctrl+Z (undo), Ctrl+S (save), Delete (remove the selected item), Esc (back to Select). On a Mac, use Cmd instead of Ctrl.
+
+## Good to know
+
+- **Edit text** covers the original words and types the replacement on top, so the font can look slightly different from the original.
+- Scanned PDFs are pictures of pages and have no editable text. Use **Whiteout**, then **Add text**.
+- Typed text supports English and Western European characters only.
+- Password-protected PDFs cannot be edited.
+- If you reorder, delete or merge pages in a PDF with fillable fields, the fields are saved as plain text and are no longer fillable.
+
+## Credits
+
+Built on [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0 licence) and [pdf-lib](https://pdf-lib.js.org/) by Andrew Dillon (MIT licence). Copies of both are in the `vendor` folder.

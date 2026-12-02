@@ -16,3 +16,11 @@ dist.mkdir(exist_ok=True)
 target = dist / "PDF-Editor.html"
 target.write_text(out, encoding="utf-8", newline="\n")
 print(f"{target}  {target.stat().st_size / 1e6:.2f} MB")
+
+# The Mac app inserts the PDF just before </head>, so ship the editor pre-split
+# there; the Mac side then only needs cat and base64, no text processing.
+cut = out.index("</head>")
+mac = root / "mac"
+(mac / "editor-head.html").write_text(out[:cut], encoding="utf-8", newline="\n")
+(mac / "editor-tail.html").write_text(out[cut:], encoding="utf-8", newline="\n")
+print(f"{mac / 'editor-head.html'} + editor-tail.html")

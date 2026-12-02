@@ -27,3 +27,9 @@ d.polygon([(137, 249), (143, 223), (163, 243)], fill=(40, 40, 40, 255))
 out = pathlib.Path(__file__).with_name("icon.ico")
 im.save(out, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 print(out)
+
+# 512px PNG for the Mac app icon (mac/install-mac.sh turns it into .icns).
+png = pathlib.Path(__file__).parent.parent / "mac" / "icon.png"
+png.parent.mkdir(exist_ok=True)
+im.resize((512, 512), Image.LANCZOS).save(png)
+print(png)

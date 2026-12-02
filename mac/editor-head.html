@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local PDF Editor</title>
+<style>
+  :root {
+    --bg: #eceef1; --panel: #ffffff; --line: #d5d9e0; --ink: #1c2330; --muted: #5d6675;
+    --accent: #2457d6; --accent-soft: #e4ecff; --danger: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+         font: 14px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 12px; flex: none; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0; }
+  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 6px; }
+  button, select, input[type=number] {
+    font: inherit; color: inherit; background: #fff; border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { background: #f3f5f9; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { background: #1d49b8; }
+  button.tool.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  input[type=number] { width: 62px; cursor: text; }
+  input[type=color] { width: 34px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  label.prop { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; }
+  #fname { color: var(--muted); margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
+  #zoomLbl { min-width: 46px; text-align: center; color: var(--muted); }
+  main { flex: 1; overflow: auto; position: relative; }
+  #pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 24px 60px; min-width: max-content; }
+  #empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
+  #empty[hidden] { display: none; }
+  #empty .card { border: 2px dashed #b7bfcc; border-radius: 14px; padding: 44px 56px; background: #f7f8fa; max-width: 560px; }
+  #empty h1 { margin: 0 0 8px; font-size: 22px; color: var(--ink); }
+  #empty p { margin: 6px 0; }
+  body.dragging #empty .card, body.dragging main { outline: 3px solid var(--accent); outline-offset: -6px; }
+  .pghead { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            color: var(--muted); font-size: 12.5px; margin-bottom: 5px; }
+  .pghead button { padding: 2px 8px; font-size: 12px; }
+  .pgbtns { display: flex; gap: 4px; }
+  .sheet { position: relative; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 6px 18px rgba(0,0,0,.08); }
+  .sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ov { position: absolute; inset: 0; overflow: visible; }
+  body[data-tool=text] .ov { cursor: text; }
+  body[data-tool=edit] .ov { cursor: pointer; }
+  body[data-tool=whiteout] .ov, body[data-tool=highlight] .ov, body[data-tool=draw] .ov,
+  body[data-tool=check] .ov, body[data-tool=cross] .ov, body[data-tool=image] .ov { cursor: crosshair; }
+  body[data-tool=draw] .ov, body[data-tool=whiteout] .ov, body[data-tool=highlight] .ov { touch-action: none; }
+  body[data-tool=draw] .an, body[data-tool=whiteout] .an, body[data-tool=highlight] .an,
+  body[data-tool=draw] .ff { pointer-events: none; }
+  body:not([data-tool=select]) .an.ink { pointer-events: none; }
+
+  .an { position: absolute; }
+  .an.sel { outline: 1.5px dashed var(--accent); outline-offset: 2px; }
+  .an:not(.text) { cursor: move; }
+  .an.text .txt { white-space: pre; line-height: 1.2; padding: 0; margin: 0; min-width: 6px; outline: none; cursor: text; }
+  .an.text:not(.sel):hover { outline: 1px dotted #8a94a6; outline-offset: 2px; }
+  .an.highlight { mix-blend-mode: multiply; }
+  .an.whiteout:not(.sel):hover { outline: 1px dotted #8a94a6; }
+  .an img, .an svg { display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+  .an svg { overflow: visible; }
+  .grip, .del, .rs { position: absolute; display: none; user-select: none; }
+  .an.sel .grip, .an.sel .del, .an.sel .rs { display: grid; place-items: center; }
+  .grip { left: -22px; top: -2px; width: 18px; height: 18px; border-radius: 4px; background: var(--accent); color: #fff;
+          font-size: 11px; cursor: move; }
+  .del { right: -22px; top: -2px; width: 18px; height: 18px; border-radius: 4px; background: var(--danger); color: #fff;
+         font-size: 12px; cursor: pointer; line-height: 1; }
+  .rs { right: -7px; bottom: -7px; width: 12px; height: 12px; border-radius: 3px; background: #fff;
+        border: 2px solid var(--accent); cursor: nwse-resize; }
+  .live { position: absolute; pointer-events: none; }
+  .live.whiteout { background: rgba(255,255,255,.85); outline: 1px dashed #666; }
+  .live.highlight { background: rgba(255,236,61,.55); }
+  .hover { position: absolute; pointer-events: none; outline: 1.5px solid var(--accent); background: rgba(36,87,214,.10); display: none; }
+  .ff { position: absolute; margin: 0; padding: 0 2px; border: 1px solid #9db4ea; border-radius: 0;
+        background: rgba(222,232,255,.92); color: #000; font-family: Arial, Helvetica, sans-serif; cursor: text; }
+  textarea.ff { resize: none; }
+  input[type=checkbox].ff, input[type=radio].ff { cursor: pointer; accent-color: #1c2330; }
+  select.ff { cursor: pointer; }
+  footer { flex: none; background: var(--panel); border-top: 1px solid var(--line); padding: 5px 12px;
+           color: var(--muted); font-size: 12.5px; display: flex; justify-content: space-between; gap: 16px; }
+  #status.warn { color: var(--danger); }
+  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(20,26,38,.45); }
+  dialog h2 { margin: 0 0 10px; font-size: 17px; }
+  #sigPad { border: 1px solid var(--line); border-radius: 8px; background: #fff; touch-action: none; cursor: crosshair; display: block; }
+  .dlgrow { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  #selftest { white-space: pre-wrap; font: 12px Consolas, monospace; padding: 8px 12px; margin: 0; background: #fffbe6; }
+</style>

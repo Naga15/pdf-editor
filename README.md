@@ -17,6 +17,16 @@ A PDF editor that runs entirely on your own computer, inside your web browser. N
 
 No internet connection is needed once you have the folder.
 
+## Windows app install (optional)
+
+To make it a normal Windows app (Start Menu, Windows Search, "Open with", default PDF app), run this once from the folder:
+
+```
+powershell -ExecutionPolicy Bypass -File windows\install.ps1
+```
+
+Then choose it as the default in Settings > Apps > Default apps > PDF Editor. To remove it, use Settings > Apps > Installed apps, or run `windows\uninstall.ps1`.
+
 ## How to use it
 
 1. Click **Open PDF** (or drag a PDF onto the page).

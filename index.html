@@ -971,6 +971,17 @@ window.addEventListener('beforeunload', e => { if (S.dirty && S.pages.length) { 
 
 updateUi();
 
+// When launched by the Windows "Open with" helper, the PDF arrives embedded in the page.
+if (window.__PDF_PRELOAD) (async () => {
+  const pl = window.__PDF_PRELOAD; window.__PDF_PRELOAD = null;
+  try {
+    const buf = await (await fetch('data:application/pdf;base64,' + pl.b64)).arrayBuffer();
+    await openFiles([new File([buf], pl.name, { type: 'application/pdf' })], false);
+    if (!$('#status').classList.contains('warn') && pl.path)
+      status(`Opened ${pl.path}. Save asks where to put the edited copy; the original is never changed.`);
+  } catch (e) { console.error(e); status(`Could not open "${pl.name}": ${e.message || e}`, true); }
+})();
+
 /* ---------- built-in self-test: open index.html?selftest=1 ---------- */
 if (new URLSearchParams(location.search).has('selftest')) (async () => {
   const pre = document.createElement('pre'); pre.id = 'selftest'; pre.textContent = 'SELFTEST running…'; document.body.prepend(pre);

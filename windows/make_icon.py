@@ -1,35 +1,60 @@
-"""Draw the PDF Editor icon (windows/icon.ico). Needs Pillow."""
+"""Draw the PDF Editor icon (design A, "Classic red") as windows/icon.ico and mac/icon.png.
+
+Geometry is copied from icon-A-classic-red.svg (512x512 viewBox). The "PDF" text is drawn
+into the pixels here, so the icon looks the same on machines without Arial. Needs Pillow.
+"""
 import pathlib
 from PIL import Image, ImageDraw, ImageFont
 
-S = 256
+K = 4                      # draw at 4x and scale down for smooth edges
+S = 512 * K
+def s(*v): return [round(x * K) for x in v]
+
+# red rounded tile with a top-to-bottom gradient (#FF5A4D -> #E02E24)
+grad = Image.new("RGBA", (1, S))
+for y in range(S):
+    t = y / (S - 1)
+    grad.putpixel((0, y), tuple(round(a + (b - a) * t) for a, b in zip((0xFF, 0x5A, 0x4D), (0xE0, 0x2E, 0x24))) + (255,))
+grad = grad.resize((S, S))
+mask = Image.new("L", (S, S), 0)
+ImageDraw.Draw(mask).rounded_rectangle(s(0, 0, 511, 511), radius=114 * K, fill=255)
 im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+im.paste(grad, (0, 0), mask)
 d = ImageDraw.Draw(im)
 
-# page with a folded corner
-fold = 58
-page = [(44, 14), (S - 44 - fold, 14), (S - 44, 14 + fold), (S - 44, S - 14), (44, S - 14)]
-d.polygon(page, fill=(255, 255, 255, 255), outline=(150, 158, 172, 255))
-d.polygon([(S - 44 - fold, 14), (S - 44 - fold, 14 + fold), (S - 44, 14 + fold)], fill=(214, 220, 230, 255))
+# white page with folded top-right corner: M152 108 h150 l58 58 v238 (r16) H152 (r16) V124 (r16)
+page = Image.new("L", (S, S), 0)
+pd = ImageDraw.Draw(page)
+pd.rounded_rectangle(s(136, 108, 360, 420), radius=16 * K, fill=255)
+pd.polygon(s(302, 108 - 1, 361, 108 - 1, 361, 166), fill=0)          # cut the corner off
+im.paste((255, 255, 255, 255), (0, 0), page)
+d.polygon(s(302, 108, 360, 166, 302, 166), fill=(0xFB, 0xB8, 0xB2, 255))  # the fold
+
+# text lines on the page
+for x, y, w in ((176, 208, 112), (176, 244, 144), (176, 280, 96)):
+    d.rounded_rectangle(s(x, y, x + w, y + 16), radius=8 * K, fill=(0xF0, 0xC4, 0xC1, 255))
 
 # red "PDF" band
-d.rounded_rectangle([20, 118, S - 64, 182], radius=10, fill=(214, 48, 49, 255))
-try:
-    font = ImageFont.truetype("arialbd.ttf", 50)
-except OSError:
-    font = ImageFont.load_default()
-d.text(((20 + S - 64) / 2, 150), "PDF", fill="white", font=font, anchor="mm")
+d.rounded_rectangle(s(168, 330, 344, 386), radius=12 * K, fill=(0xE0, 0x2E, 0x24, 255))
+for name in ("ariblk.ttf", "arialbd.ttf"):
+    try:
+        font = ImageFont.truetype(name, 40 * K)
+        break
+    except OSError:
+        font = None
+font = font or ImageFont.load_default()
+text, spacing = "PDF", 2 * K
+widths = [d.textlength(ch, font=font) for ch in text]
+x = 256 * K - (sum(widths) + spacing * (len(text) - 1)) / 2
+for ch, w in zip(text, widths):
+    d.text((x, 358 * K), ch, fill="white", font=font, anchor="lm")
+    x += w + spacing
 
-# blue pencil across the bottom-right corner
-d.line([(150, 236), (232, 154)], fill=(36, 87, 214, 255), width=26)
-d.polygon([(137, 249), (143, 223), (163, 243)], fill=(40, 40, 40, 255))
-
-out = pathlib.Path(__file__).with_name("icon.ico")
-im.save(out, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-print(out)
-
-# 512px PNG for the Mac app icon (mac/install-mac.sh turns it into .icns).
-png = pathlib.Path(__file__).parent.parent / "mac" / "icon.png"
+icon = im.resize((512, 512), Image.LANCZOS)
+here = pathlib.Path(__file__).parent
+icon.save(here / "icon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+png = here.parent / "mac" / "icon.png"
 png.parent.mkdir(exist_ok=True)
-im.resize((512, 512), Image.LANCZOS).save(png)
+icon.save(png)
+print(here / "icon.ico")
 print(png)

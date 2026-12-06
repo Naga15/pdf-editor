@@ -58,3 +58,22 @@ png.parent.mkdir(exist_ok=True)
 icon.save(png)
 print(here / "icon.ico")
 print(png)
+
+# Page icon: Edge app windows take their taskbar/title-bar icon from the page, not the .exe,
+# so embed the same icon in index.html between the markers.
+import base64, io, re
+links = []
+for px in (32, 192):
+    buf = io.BytesIO(); icon.resize((px, px), Image.LANCZOS).save(buf, "PNG", optimize=True)
+    uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    links.append(f'<link rel="icon" type="image/png" sizes="{px}x{px}" href="{uri}">')
+links.append(f'<link rel="apple-touch-icon" href="{uri}">')
+page = here.parent / "index.html"
+html = page.read_text(encoding="utf-8")
+block = "<!-- app-icon -->\n" + "\n".join(links) + "\n<!-- /app-icon -->"
+if "<!-- app-icon -->" in html:
+    html = re.sub(r"<!-- app-icon -->.*?<!-- /app-icon -->", lambda m: block, html, flags=re.S)
+else:
+    html = html.replace("<title>Local PDF Editor</title>", "<title>Local PDF Editor</title>\n" + block, 1)
+page.write_text(html, encoding="utf-8")
+print(page, "icon links updated")

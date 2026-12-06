@@ -108,8 +108,9 @@
   </div>
   <div class="row" id="tools">
     <button class="tool on" data-tool="select" title="Select / move (V)">Select</button>
-    <button id="bRot" title="Rotate the page you are looking at 90° clockwise (R)">⟳ Rotate page</button>
-    <button id="bRotAll" title="Rotate every page 90° clockwise">⟳ All pages</button>
+    <button id="bRotL" title="Rotate the page you are looking at 90° left (Shift+R)">⟲ Left</button>
+    <button id="bRotR" title="Rotate the page you are looking at 90° right (R)">⟳ Right</button>
+    <label class="prop" title="Rotate every page instead of just the one you are looking at"><input id="pRotAll" type="checkbox"> all pages</label>
     <span class="sep"></span>
     <button class="tool" data-tool="edit" title="Click existing text to change it (E)">Edit text</button>
     <button class="tool" data-tool="text" title="Click anywhere to type (T)">Add text</button>
@@ -715,20 +716,24 @@ async function pageOp(op, i) {
   S.sel = null; await renderAll();
 }
 
-// Turn a page a quarter-turn clockwise, carrying its edits round with it.
-function rotatePage(p) {
-  {
-    const H = p._vp.height;
-    for (const a of p.annots) {
-      if (a.type === 'text') { const nx = H - a.y, ny = a.x; a.x = nx; a.y = ny; }
-      else if (a.type === 'whiteout' || a.type === 'highlight' || a.type === 'ink') {
-        const nx = H - (a.y + a.h), ny = a.x, ow = a.w, oh = a.h;
-        if (a.type === 'ink') a.pts = a.pts.map(q => [oh - q[1], q[0]]);
-        a.x = nx; a.y = ny; a.w = oh; a.h = ow;
-      } else { const cx = a.x + a.w / 2, cy = a.y + a.h / 2; a.x = (H - cy) - a.w / 2; a.y = cx - a.h / 2; }
+// Turn a page a quarter-turn (clockwise by default, or left), carrying its edits round with it.
+// A point (x, y) on a W×H page lands at (H − y, x) turning right, or (y, W − x) turning left.
+function rotatePage(p, left) {
+  const W = p._vp.width, H = p._vp.height;
+  const pt = (x, y) => left ? [y, W - x] : [H - y, x];
+  for (const a of p.annots) {
+    if (a.type === 'text') { [a.x, a.y] = pt(a.x, a.y); }
+    else if (a.type === 'whiteout' || a.type === 'highlight' || a.type === 'ink') {
+      const ow = a.w, oh = a.h;
+      const [x1, y1] = pt(a.x, a.y), [x2, y2] = pt(a.x + ow, a.y + oh);
+      if (a.type === 'ink') a.pts = a.pts.map(q => left ? [q[1], ow - q[0]] : [oh - q[1], q[0]]);
+      a.x = Math.min(x1, x2); a.y = Math.min(y1, y2); a.w = oh; a.h = ow;
+    } else {
+      const [cx, cy] = pt(a.x + a.w / 2, a.y + a.h / 2);
+      a.x = cx - a.w / 2; a.y = cy - a.h / 2;
     }
-    p.rot = (p.rot + 90) % 360;
   }
+  p.rot = (p.rot + (left ? 270 : 90)) % 360;
 }
 
 // The page nearest the middle of the window — what the toolbar Rotate acts on.
@@ -743,15 +748,16 @@ function currentPage() {
   return best;
 }
 
-async function rotateFromToolbar(all) {
+async function rotateFromToolbar(left) {
   if (!S.pages.length) { status('Open a PDF first.', true); return; }
-  const i = currentPage();
+  const i = currentPage(), all = $('#pRotAll').checked;
   pushHistory();
-  if (all) S.pages.forEach(rotatePage); else rotatePage(S.pages[i]);
+  if (all) S.pages.forEach(p => rotatePage(p, left)); else rotatePage(S.pages[i], left);
   S.sel = null; await renderAll();
   const sheet = document.querySelector(`.sheet[data-i="${i}"]`);
   if (sheet) sheet.parentElement.scrollIntoView({ block: 'start' });
-  status(all ? `Rotated all ${S.pages.length} pages.` : `Rotated page ${i + 1}.`);
+  const dir = left ? 'left' : 'right';
+  status(all ? `Rotated all ${S.pages.length} pages ${dir}.` : `Rotated page ${i + 1} ${dir}.`);
 }
 
 /* ---------- saving ---------- */
@@ -966,8 +972,8 @@ $('#fAdd').onchange = e => { openFiles(e.target.files, true); e.target.value = '
 $('#bImage').onclick = () => { if (!S.pages.length) { status('Open a PDF first.', true); return; } $('#fImg').click(); };
 $('#fImg').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) armImage(await readDataUrl(f)); };
 $('#bSave').onclick = save;
-$('#bRot').onclick = () => rotateFromToolbar(false);
-$('#bRotAll').onclick = () => rotateFromToolbar(true);
+$('#bRotL').onclick = () => rotateFromToolbar(true);
+$('#bRotR').onclick = () => rotateFromToolbar(false);
 $('#bUndo').onclick = undo;
 
 function setZoom(z) { S.zoom = Math.min(4, Math.max(0.3, z)); renderAll(); }
@@ -986,7 +992,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (el && el.blur) el.blur(); select(null); setTool('select'); return; }
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel) { e.preventDefault(); pushHistory(); removeAnnot(S.sel); return; }
-  if (e.key.toLowerCase() === 'r') { e.preventDefault(); rotateFromToolbar(false); return; }
+  if (e.key.toLowerCase() === 'r') { e.preventDefault(); rotateFromToolbar(e.shiftKey); return; }
   const map = { v: 'select', e: 'edit', t: 'text', w: 'whiteout', h: 'highlight', d: 'draw' }, t = map[e.key.toLowerCase()];
   if (t) { e.preventDefault(); setTool(t); }
 });
@@ -1101,6 +1107,18 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     ok('rotate: page rotation saved', (await pdf3.getPage(1)).rotate === 90);
     await undo();
     ok('undo restores rotation', S.pages[0].rot === 0);
+
+    // Left then right must land every edit back where it started; left alone saves as 270°.
+    const before = JSON.stringify(S.pages[0].annots);
+    const vp0 = S.pages[0]._vp;
+    rotatePage(S.pages[0], true);
+    S.pages[0]._vp = { width: vp0.height, height: vp0.width };
+    const leftBytes = (await buildPdf()).bytes;
+    rotatePage(S.pages[0], false);
+    S.pages[0]._vp = vp0;
+    const round = (s) => s.replace(/-?\d+\.\d+/g, n => (+n).toFixed(3));
+    ok('rotate left: saved as 270°', (await (await pdfjsLib.getDocument({ data: leftBytes.slice() }).promise).getPage(1)).rotate === 270);
+    ok('rotate left+right: edits back in place', round(JSON.stringify(S.pages[0].annots)) === round(before) && S.pages[0].rot === 0);
 
     // Show the saved result in the editor so a screenshot proves what the output looks like.
     S.dirty = false;

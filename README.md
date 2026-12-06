@@ -53,7 +53,9 @@ It builds **PDF Editor.app** in your Applications folder (`~/Applications`). To 
 4. Each page has **Rotate**, **↑**, **↓** and **Delete** buttons. **Add PDF** merges another PDF onto the end.
 5. Click **Save**. The edited copy is saved as a new file ending in `-edited.pdf`; your original is not changed.
 
-Shortcuts: Ctrl+Z (undo), Ctrl+S (save), Delete (remove the selected item), Esc (back to Select). On a Mac, use Cmd instead of Ctrl.
+Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save, Ctrl+O open, R / Shift+R rotate right / left, Delete removes the selected item, Esc goes back to Select. Tool keys: V select, E edit text, T add text, W whiteout, H highlight, D draw, S sign. On a Mac, use Cmd instead of Ctrl.
+
+The moon / sun button at the top right switches between light and dark mode. Until you choose, it follows your computer's setting.
 
 ## Good to know
 

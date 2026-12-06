@@ -11,34 +11,84 @@
 <!-- /app-icon -->
 <style>
   :root {
-    --bg: #eceef1; --panel: #ffffff; --line: #d5d9e0; --ink: #1c2330; --muted: #5d6675;
-    --accent: #2457d6; --accent-soft: #e4ecff; --danger: #c0392b;
+    --bg: #eceef1; --panel: #ffffff; --line: #e7e9ee; --line-strong: #d1d5db; --ink: #1f2328; --muted: #6b7280;
+    --accent: #2563eb; --accent-soft: #e8f0fe; --active-ink: #1a56db; --danger: #dc2626; --ok: #16a34a;
+    --hover: #f3f4f6; --field: #ffffff; --card: #f7f8fa; --propbar: #f6f7f9;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+    color-scheme: light;
+  }
+  body.dark {
+    --bg: #0f1216; --panel: #1b1f24; --line: #2b3138; --line-strong: #39414a; --ink: #e7eaee; --muted: #9aa3ad;
+    --accent: #3b82f6; --accent-soft: #1e3a5f; --active-ink: #8cc0ff; --danger: #f87171; --ok: #34d399;
+    --hover: #262c33; --field: #20262c; --card: #161a1f; --propbar: #22272d;
+    --shadow: 0 1px 2px rgba(0,0,0,.3);
+    color-scheme: dark;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
          font: 14px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; }
-  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 12px; flex: none; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0; }
-  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 6px; }
   button, select, input[type=number] {
-    font: inherit; color: inherit; background: #fff; border: 1px solid var(--line);
+    font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line-strong);
     border-radius: 6px; padding: 5px 10px; cursor: pointer; }
-  button:hover { background: #f3f5f9; }
-  button:disabled { opacity: .45; cursor: default; }
+  button:hover { background: var(--hover); }
+  button:disabled { opacity: .4; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-  button.primary:hover { background: #1d49b8; }
-  button.tool.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.07); background: var(--accent); }
   input[type=number] { width: 62px; cursor: text; }
-  input[type=color] { width: 34px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
-  label.prop { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; }
-  #fname { color: var(--muted); margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
-  #zoomLbl { min-width: 46px; text-align: center; color: var(--muted); }
+  input[type=color] { width: 30px; height: 30px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); cursor: pointer; }
+
+  /* ---- toolbar ---- */
+  header { background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+  .tb-row { display: flex; align-items: center; gap: 6px; padding: 8px 12px; flex-wrap: wrap; }
+  .tb-row + .tb-row { border-top: 1px solid var(--line); }
+  .grp { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .sep { width: 1px; align-self: stretch; background: var(--line); margin: 4px 6px; }
+  .spacer { flex: 1 1 auto; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 11px; border: 1px solid transparent;
+         background: transparent; color: var(--ink); border-radius: 7px; font-size: 13.5px; font-weight: 500; white-space: nowrap;
+         transition: background .12s, border-color .12s, color .12s; }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .btn:hover { background: var(--hover); }
+  .btn.icon { padding: 0; width: 36px; justify-content: center; }
+  .btn.primary { background: var(--accent); color: #fff; font-weight: 600; box-shadow: var(--shadow); }
+  .btn.ghost { border-color: var(--line-strong); }
+  .btn.active { background: var(--accent-soft); color: var(--active-ink); font-weight: 600; }
+  .seg { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 7px; overflow: hidden; height: 36px; }
+  .seg button { border: 0; border-radius: 0; background: var(--field); height: 100%; width: 34px; padding: 0; font-size: 17px; }
+  .seg button:hover { background: var(--hover); }
+  #zoomLbl { min-width: 56px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink);
+             border-left: 1px solid var(--line); border-right: 1px solid var(--line); height: 100%; display: flex; align-items: center; justify-content: center; }
+  .chip-check { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 11px; border: 1px solid var(--line-strong);
+                border-radius: 7px; font-size: 13px; cursor: pointer; user-select: none; }
+  .chip-check input { accent-color: var(--accent); }
+  .file { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; max-width: 260px; }
+  .file .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex: none; }
+  .file[hidden] { display: none; }
+  #fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #props { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 14px; background: var(--propbar);
+           border-top: 1px solid var(--line); font-size: 13px; min-height: 46px; }
+  #props[hidden], #props [hidden] { display: none !important; }
+  #propName { font-weight: 700; min-width: 72px; }
+  #propHint { color: var(--muted); }
+  .field { display: inline-flex; align-items: center; gap: 7px; }
+  .field > span:first-child { color: var(--muted); font-size: 12.5px; }
+  .field select, .field input[type=number] { height: 30px; padding: 0 8px; font-size: 13px; }
+  .field input[type=number] { width: 58px; text-align: center; }
+  .field input[type=checkbox] { accent-color: var(--accent); }
+  .swrow { display: flex; gap: 5px; }
+  .sw { width: 22px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid rgba(0,0,0,.14); }
+  .sw:hover { background: inherit; filter: brightness(.95); }
+  .sw.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn.ok { color: var(--ok); }
+  .btn.no { color: var(--danger); }
+  .btn.ok.active, .btn.no.active { background: var(--accent-soft); }
+
   main { flex: 1; overflow: auto; position: relative; }
   #pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 24px 60px; min-width: max-content; }
   #empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
   #empty[hidden] { display: none; }
-  #empty .card { border: 2px dashed #b7bfcc; border-radius: 14px; padding: 44px 56px; background: #f7f8fa; max-width: 560px; }
+  #empty .card { border: 2px dashed var(--line-strong); border-radius: 14px; padding: 44px 56px; background: var(--card); max-width: 560px; }
   #empty h1 { margin: 0 0 8px; font-size: 22px; color: var(--ink); }
   #empty p { margin: 6px 0; }
   body.dragging #empty .card, body.dragging main { outline: 3px solid var(--accent); outline-offset: -6px; }
@@ -87,7 +137,7 @@
   footer { flex: none; background: var(--panel); border-top: 1px solid var(--line); padding: 5px 12px;
            color: var(--muted); font-size: 12.5px; display: flex; justify-content: space-between; gap: 16px; }
   #status.warn { color: var(--danger); }
-  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 12px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
   dialog::backdrop { background: rgba(20,26,38,.45); }
   dialog h2 { margin: 0 0 10px; font-size: 17px; }
   #sigPad { border: 1px solid var(--line); border-radius: 8px; background: #fff; touch-action: none; cursor: crosshair; display: block; }
@@ -97,43 +147,92 @@
 </head>
 <body data-tool="select">
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="i-open"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 10h18l-2 8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
+  <g id="i-addfile"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 11v6M9 14h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
+  <g id="i-save"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 3v5h7V3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="8" y="13" width="8" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></g>
+  <g id="i-undo"><path d="M9 7 4 11l5 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h9a6 6 0 0 1 6 6v1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
+  <g id="i-redo"><path d="m15 7 5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 11h-9a6 6 0 0 0-6 6v1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
+  <g id="i-fit"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12h10M7 12l2.5-2.5M7 12l2.5 2.5M17 12l-2.5-2.5M17 12l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="i-select"><path d="M6 4l12 8-5 1 3 6-3 1-3-6-4 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
+  <g id="i-rot-l"><path d="M4 9a8 8 0 1 1 1 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="i-rot-r"><path d="M20 9a8 8 0 1 0-1 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="i-edit"><path d="M14 5l5 5L9 20l-5 1 1-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 6l5 5" stroke="currentColor" stroke-width="1.8"/></g>
+  <g id="i-addtext"><path d="M4 6h10M9 6v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 11v8M14 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
+  <g id="i-whiteout"><path d="M9.5 19H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 6.5l3 3a1.5 1.5 0 0 1 0 2.1l-6 6a1.5 1.5 0 0 1-1.1.4H8l-3.4-3.4a1.5 1.5 0 0 1 0-2.1l6.8-6.8a1.5 1.5 0 0 1 2.1 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 8.5l6 6" stroke="currentColor" stroke-width="1.8"/></g>
+  <g id="i-highlight"><path d="M4 20h5l10-10-4-4L5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 6l4 4" stroke="currentColor" stroke-width="1.8"/></g>
+  <g id="i-draw"><path d="M5 19c3 0 3-10 6-10s3 6 5 6 2-4 3-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="i-sign"><path d="M3 17.5c3.5 0 2.2-10.5 5.5-10.5 1.8 0 1 6.5 2.8 6.5 1.6 0 1.7-3.5 3.4-3.5 1.2 0 1.3 2 2.3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
+  <g id="i-image"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l5-5 4 4 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
+  <g id="i-check"><path d="M5 12l4 4 10-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="i-x"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></g>
+  <g id="i-sun"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
+  <g id="i-moon"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
+</defs></svg>
+
 <header>
-  <div class="row">
-    <button id="bOpen" class="primary">Open PDF</button>
-    <button id="bAdd" title="Append another PDF to the end (merge)">Add PDF</button>
-    <button id="bSave" class="primary" disabled title="Ctrl+S">Save</button>
-    <span class="sep"></span>
-    <button id="bUndo" disabled title="Ctrl+Z">Undo</button>
-    <span class="sep"></span>
-    <button id="bZoomOut" title="Zoom out">−</button>
-    <span id="zoomLbl">125%</span>
-    <button id="bZoomIn" title="Zoom in">+</button>
-    <button id="bFit" title="Fit page width">Fit width</button>
-    <span id="fname"></span>
+  <div class="tb-row">
+    <div class="grp">
+      <button id="bOpen" class="btn ghost" title="Open a PDF (Ctrl+O)"><svg><use href="#i-open"/></svg>Open</button>
+      <button id="bAdd" class="btn ghost" title="Append another PDF to the end (merge)"><svg><use href="#i-addfile"/></svg>Add PDF</button>
+      <button id="bSave" class="btn primary" disabled title="Save an edited copy (Ctrl+S)"><svg><use href="#i-save"/></svg>Save</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button id="bUndo" class="btn icon" disabled title="Undo (Ctrl+Z)"><svg><use href="#i-undo"/></svg></button>
+      <button id="bRedo" class="btn icon" disabled title="Redo (Ctrl+Y)"><svg><use href="#i-redo"/></svg></button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <div class="seg"><button id="bZoomOut" title="Zoom out">−</button><span id="zoomLbl">125%</span><button id="bZoomIn" title="Zoom in">+</button></div>
+      <button id="bFit" class="btn" title="Fit page width"><svg><use href="#i-fit"/></svg>Fit width</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="file" id="fileBox" hidden><span class="dot"></span><span id="fname"></span></div>
+    <div class="sep"></div>
+    <button id="bTheme" class="btn icon" title="Dark mode"><svg><use href="#i-moon"/></svg></button>
   </div>
-  <div class="row" id="tools">
-    <button class="tool on" data-tool="select" title="Select / move (V)">Select</button>
-    <button id="bRotL" title="Rotate the page you are looking at 90° left (Shift+R)">⟲ Left</button>
-    <button id="bRotR" title="Rotate the page you are looking at 90° right (R)">⟳ Right</button>
-    <label class="prop" title="Rotate every page instead of just the one you are looking at"><input id="pRotAll" type="checkbox"> all pages</label>
-    <span class="sep"></span>
-    <button class="tool" data-tool="edit" title="Click existing text to change it (E)">Edit text</button>
-    <button class="tool" data-tool="text" title="Click anywhere to type (T)">Add text</button>
-    <button class="tool" data-tool="whiteout" title="Drag to cover something (W)">Whiteout</button>
-    <button class="tool" data-tool="highlight" title="Drag to highlight (H)">Highlight</button>
-    <button class="tool" data-tool="draw" title="Freehand pen (D)">Draw</button>
-    <button id="bSign" title="Draw a signature and place it">Sign</button>
-    <button id="bImage" title="Insert a picture">Image</button>
-    <button class="tool" data-tool="check" title="Place a check mark">✓</button>
-    <button class="tool" data-tool="cross" title="Place a cross mark">✗</button>
-    <span class="sep"></span>
-    <label class="prop">Font
-      <select id="pFont"><option value="Helvetica">Helvetica / Arial</option><option value="Times">Times</option><option value="Courier">Courier</option></select>
-    </label>
-    <label class="prop">Size <input id="pSize" type="number" min="4" max="144" step="0.5" value="12"></label>
-    <label class="prop"><input id="pBold" type="checkbox"> Bold</label>
-    <label class="prop">Colour <input id="pColor" type="color" value="#000000"></label>
-    <label class="prop">Pen <input id="pStroke" type="number" min="0.5" max="12" step="0.5" value="2"></label>
+
+  <div class="tb-row" id="tools">
+    <div class="grp">
+      <button class="btn tool active" data-tool="select" title="Select and move items (V)"><svg><use href="#i-select"/></svg>Select</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button id="bRotL" class="btn icon" title="Rotate the page you are looking at 90° left (Shift+R)"><svg><use href="#i-rot-l"/></svg></button>
+      <button id="bRotR" class="btn icon" title="Rotate the page you are looking at 90° right (R)"><svg><use href="#i-rot-r"/></svg></button>
+      <label class="chip-check" title="Rotate every page instead of just the one you are looking at"><input id="pRotAll" type="checkbox"> all pages</label>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button class="btn tool" data-tool="edit" title="Click existing text to change it (E)"><svg><use href="#i-edit"/></svg>Edit text</button>
+      <button class="btn tool" data-tool="text" title="Click anywhere to type (T)"><svg><use href="#i-addtext"/></svg>Add text</button>
+      <button class="btn tool" data-tool="whiteout" title="Drag to cover something (W)"><svg><use href="#i-whiteout"/></svg>Whiteout</button>
+      <button class="btn tool" data-tool="highlight" title="Drag to highlight (H)"><svg><use href="#i-highlight"/></svg>Highlight</button>
+      <button class="btn tool" data-tool="draw" title="Freehand pen (D)"><svg><use href="#i-draw"/></svg>Draw</button>
+      <button class="btn tool" data-tool="sign" title="Draw a signature and place it (S)"><svg><use href="#i-sign"/></svg>Sign</button>
+      <button id="bImage" class="btn" data-tool="image" title="Insert a picture"><svg><use href="#i-image"/></svg>Image</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button class="btn icon ok tool" data-tool="check" title="Stamp a tick mark"><svg><use href="#i-check"/></svg></button>
+      <button class="btn icon no tool" data-tool="cross" title="Stamp a cross mark"><svg><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+
+  <div id="props" hidden>
+    <span id="propName"></span>
+    <span id="propHint" data-for="hint"></span>
+    <label class="field" data-for="text"><span>Font</span>
+      <select id="pFont"><option value="Helvetica">Helvetica / Arial</option><option value="Times">Times</option><option value="Courier">Courier</option></select></label>
+    <label class="field" data-for="text"><span>Size</span><input id="pSize" type="number" min="4" max="144" step="0.5" value="12"></label>
+    <label class="field" data-for="text"><input id="pBold" type="checkbox"><b>Bold</b></label>
+    <label class="field" data-for="text ink mark"><span>Colour</span><input id="pColor" type="color" value="#000000"></label>
+    <label class="field" data-for="ink"><span>Pen</span><input id="pStroke" type="number" min="0.5" max="12" step="0.5" value="2"></label>
+    <div class="field" data-for="hl"><span>Colour</span><div class="swrow" id="hlSwatches"></div></div>
+    <label class="field" data-for="hl"><span>Opacity</span><input id="pOpacity" type="number" min="10" max="100" step="5" value="100"><span>%</span></label>
+    <button id="bSigNew" class="btn ghost" data-for="sign">Draw signature…</button>
+    <button id="bSigLast" class="btn ghost" data-for="sign">Use saved signature</button>
   </div>
 </header>
 
@@ -254,6 +353,7 @@ const HINTS = {
   check: 'Click to place a check mark.',
   cross: 'Click to place a cross mark.',
   image: 'Click on the page where the picture should go.',
+  sign: 'Draw a new signature, or use the one you saved last time.',
 };
 
 const S = {
@@ -263,7 +363,8 @@ const S = {
   images: {},       // id -> { dataUrl, bytes, kind, w, h }
   zoom: 1.25, tool: 'select', sel: null, undo: [], tok: 0,
   pendingImg: null, fileName: '', dirty: false, fresh: new Set(),
-  props: { font: 'Helvetica', size: 12, bold: false, color: '#000000', stroke: 2 },
+  props: { font: 'Helvetica', size: 12, bold: false, color: '#000000', stroke: 2, hl: '#ffe14d', hlOp: 100 },
+  redo: [],
 };
 
 let idSeq = 1;
@@ -279,7 +380,7 @@ async function openFiles(files, append) {
   if (!files.length) return;
   if (!append) {
     if (S.dirty && S.pages.length && !confirm('Discard the changes in the current document?')) return;
-    S.sources = []; S.pages = []; S.undo = []; S.sel = null; S.dirty = false; S.fileName = files[0].name;
+    S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.fileName = files[0].name;
   } else { pushHistory(); }
   for (const f of files) {
     try { await addSource(f); }
@@ -486,6 +587,7 @@ function annotEl(a, i) {
   w.style.width = a.w * z + 'px'; w.style.height = a.h * z + 'px';
   if (a.type === 'whiteout' || a.type === 'highlight') {
     w.style.background = a.color;
+    if (a.type === 'highlight') w.style.opacity = a.opacity ?? 1;
   } else if (a.type === 'image') {
     const im = document.createElement('img'); im.src = S.images[a.img].dataUrl; im.draggable = false; w.append(im);
   } else if (a.type === 'check' || a.type === 'cross') {
@@ -516,14 +618,16 @@ function findAnnot(id) {
 function select(id) {
   S.sel = id;
   document.querySelectorAll('.an.sel').forEach(el => el.classList.remove('sel'));
-  if (!id) return;
+  if (!id) { showProps(); return; }
   const el = document.querySelector(`.an[data-id="${id}"]`); if (el) el.classList.add('sel');
   const f = findAnnot(id); if (!f) return;
   const a = f.a;
   if (a.type === 'text') { $('#pFont').value = a.font; $('#pSize').value = a.size; $('#pBold').checked = a.bold; $('#pColor').value = a.color; }
   else if (a.type === 'ink') { $('#pColor').value = a.color; $('#pStroke').value = a.sw; }
   else if (a.type === 'check' || a.type === 'cross') { $('#pColor').value = a.color; }
+  else if (a.type === 'highlight') { setSwatch(a.color); $('#pOpacity').value = Math.round((a.opacity ?? 1) * 100); }
   readProps();
+  showProps();
 }
 
 function removeAnnot(id) {
@@ -561,10 +665,9 @@ function startResize(e, a, w, keepAspect) {
 }
 
 const snap = () => JSON.stringify(S.pages.map(p => ({ src: p.src, idx: p.idx, rot: p.rot, annots: p.annots })));
-function pushHistory() { S.undo.push(snap()); if (S.undo.length > 150) S.undo.shift(); S.dirty = true; updateUi(); }
+function pushHistory() { S.undo.push(snap()); if (S.undo.length > 150) S.undo.shift(); S.redo = []; S.dirty = true; updateUi(); }
 
-async function undo() {
-  const s = S.undo.pop(); if (!s) return;
+async function restoreSnap(s) {
   const old = S.pages, nw = JSON.parse(s);
   S.sel = null; S.fresh.clear();
   const same = old.length === nw.length && nw.every((p, i) => p.src === old[i].src && p.idx === old[i].idx && p.rot === old[i].rot);
@@ -574,21 +677,59 @@ async function undo() {
     for (let i = 0; i < nw.length; i++) renderOverlay(i);
     updateUi();
   } else await renderAll();
+  showProps();
+}
+async function undo() {
+  const s = S.undo.pop(); if (!s) return;
+  S.redo.push(snap()); S.dirty = true;
+  await restoreSnap(s);
+}
+async function redo() {
+  const s = S.redo.pop(); if (!s) return;
+  S.undo.push(snap()); S.dirty = true;
+  await restoreSnap(s);
 }
 
 function updateUi() {
   const has = S.pages.length > 0;
   $('#empty').hidden = has;
-  $('#bSave').disabled = !has; $('#bUndo').disabled = !S.undo.length;
+  $('#bSave').disabled = !has; $('#bUndo').disabled = !S.undo.length; $('#bRedo').disabled = !S.redo.length;
   $('#zoomLbl').textContent = Math.round(S.zoom * 100) + '%';
   $('#fname').textContent = has ? S.fileName + (S.sources.length > 1 ? ` (+${S.sources.length - 1} merged)` : '') : '';
+  $('#fname').title = $('#fname').textContent; $('#fileBox').hidden = !has;
   document.title = (has ? S.fileName + ' – ' : '') + 'Local PDF Editor';
+}
+
+const TOOL_NAME = { select: 'Select', edit: 'Edit text', text: 'Add text', whiteout: 'Whiteout', highlight: 'Highlight',
+                    draw: 'Draw', sign: 'Sign', image: 'Image', check: 'Tick', cross: 'Cross' };
+// Which group of settings each tool shows in the properties bar (null = no bar).
+const TOOL_PROPS = { select: null, edit: 'text', text: 'text', whiteout: 'hint', highlight: 'hl', draw: 'ink',
+                     sign: 'sign', image: 'hint', check: 'mark', cross: 'mark' };
+const ANNOT_PROPS = { text: 'text', ink: 'ink', highlight: 'hl', check: 'mark', cross: 'mark' };
+
+function showProps() {
+  const sel = S.tool === 'select' ? findAnnot(S.sel) : null;
+  let kind = sel ? ANNOT_PROPS[sel.a.type] || null : TOOL_PROPS[S.tool];
+  let name = sel ? { text: 'Text', ink: 'Drawing', highlight: 'Highlight', check: 'Tick', cross: 'Cross' }[sel.a.type] : TOOL_NAME[S.tool];
+  let hint = '';
+  if (S.tool === 'whiteout') hint = 'Drag over anything you want to cover. It matches the paper colour.';
+  if (S.tool === 'image') hint = S.pendingImg ? 'Click on the page where it should go.' : 'Choose a picture to place.';
+  const bar = $('#props');
+  bar.hidden = !kind;
+  if (!kind) return;
+  $('#propName').textContent = name;
+  $('#propHint').textContent = hint;
+  bar.querySelectorAll('[data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(kind); });
+  $('#propHint').hidden = !hint;
+  if (kind === 'sign') $('#bSigLast').hidden = !lastSig();
 }
 
 function setTool(t) {
   S.tool = t; document.body.dataset.tool = t;
-  document.querySelectorAll('button.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  document.querySelectorAll('#tools [data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
   if (t !== 'image') S.pendingImg = null;
+  if (t !== 'select') select(null);
+  showProps();
   status(HINTS[t] || '');
 }
 
@@ -603,6 +744,7 @@ function ovDown(e, i, ov) {
   if (t === 'whiteout' || t === 'highlight') {
     e.preventDefault();
     const s = basePt(e, ov), live = document.createElement('div'); live.className = 'live ' + t; ov.append(live);
+    if (t === 'highlight') { live.style.background = S.props.hl; live.style.opacity = Math.min(0.75, S.props.hlOp / 100); }
     let r = { x: s.x, y: s.y, w: 0, h: 0 };
     const mv = ev => {
       const q = basePt(ev, ov);
@@ -613,7 +755,8 @@ function ovDown(e, i, ov) {
       window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); live.remove();
       if (r.w < 2 || r.h < 2) return;
       pushHistory();
-      const a = { id: nid(), type: t, ...r, color: t === 'whiteout' ? sampleBg(i, r.x, r.y, r.w, r.h) : '#ffec3d' };
+      const a = { id: nid(), type: t, ...r, color: t === 'whiteout' ? sampleBg(i, r.x, r.y, r.w, r.h) : S.props.hl };
+      if (t === 'highlight') a.opacity = S.props.hlOp / 100;
       p.annots.push(a); renderOverlay(i);
     };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
@@ -904,7 +1047,7 @@ async function drawAnnot(page, a, info, ctx) {
   if (a.type === 'whiteout' || a.type === 'highlight') {
     const [x1, y1] = conv(a.x, a.y), [x2, y2] = conv(a.x + a.w, a.y + a.h);
     const o = { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), color: hexRgb(a.color) };
-    if (a.type === 'highlight') o.blendMode = BlendMode.Multiply;
+    if (a.type === 'highlight') { o.blendMode = BlendMode.Multiply; o.opacity = a.opacity ?? 1; }
     page.drawRectangle(o);
   } else if (a.type === 'text') {
     const font = await ctx.font(FONTKEY[a.font][a.bold ? 1 : 0]);
@@ -974,7 +1117,7 @@ async function registerImage(dataUrl) {
 
 async function armImage(dataUrl, width) {
   if (!S.pages.length) { status('Open a PDF first.', true); return; }
-  try { const id = await registerImage(dataUrl); setTool('image'); S.pendingImg = { id, width }; }
+  try { const id = await registerImage(dataUrl); setTool('image'); S.pendingImg = { id, width }; showProps(); }
   catch (e) { status(e.message || String(e), true); }
 }
 
@@ -1000,13 +1143,14 @@ function sigTrimmed() {
   return c.toDataURL('image/png');
 }
 function lastSig() { try { return localStorage.getItem('pdfEditorSignature'); } catch (e) { return null; } }
-$('#bSign').onclick = () => {
+$('#bSigNew').onclick = () => {
   if (!S.pages.length) { status('Open a PDF first.', true); return; }
   sigReset(); $('#sigSaved').hidden = !lastSig(); $('#sigDlg').showModal();
 };
 $('#sigClear').onclick = sigReset;
 $('#sigCancel').onclick = () => $('#sigDlg').close();
 $('#sigSaved').onclick = () => { const u = lastSig(); $('#sigDlg').close(); if (u) armImage(u, 150); };
+$('#bSigLast').onclick = () => { const u = lastSig(); if (u) armImage(u, 150); };
 $('#sigUse').onclick = () => {
   const u = sig.used ? sigTrimmed() : null; if (!u) return;
   try { localStorage.setItem('pdfEditorSignature', u); } catch (e) { /* storage unavailable */ }
@@ -1020,6 +1164,8 @@ function readProps() {
   S.props.size = Math.min(144, Math.max(4, parseFloat($('#pSize').value) || 12));
   S.props.bold = $('#pBold').checked; S.props.color = $('#pColor').value;
   S.props.stroke = Math.min(12, Math.max(0.5, parseFloat($('#pStroke').value) || 2));
+  S.props.hlOp = Math.min(100, Math.max(10, parseFloat($('#pOpacity').value) || 100));
+  const sw = document.querySelector('#hlSwatches .sw.sel'); if (sw) S.props.hl = sw.dataset.color;
 }
 function applyProps() {
   readProps();
@@ -1028,10 +1174,38 @@ function applyProps() {
   if (a.type === 'text') { pushHistory(); a.font = S.props.font; a.size = S.props.size; a.bold = S.props.bold; a.color = S.props.color; }
   else if (a.type === 'ink') { pushHistory(); a.color = S.props.color; a.sw = S.props.stroke; }
   else if (a.type === 'check' || a.type === 'cross') { pushHistory(); a.color = S.props.color; }
+  else if (a.type === 'highlight') { pushHistory(); a.color = S.props.hl; a.opacity = S.props.hlOp / 100; }
   else return;
   renderOverlay(f.i);
 }
-['#pFont', '#pSize', '#pBold', '#pColor', '#pStroke'].forEach(s => $(s).addEventListener('change', applyProps));
+['#pFont', '#pSize', '#pBold', '#pColor', '#pStroke', '#pOpacity'].forEach(s => $(s).addEventListener('change', applyProps));
+
+const HL_COLOURS = ['#ffe14d', '#7bed9f', '#7fd0ff', '#ff9ff3', '#ffa94d'];
+function setSwatch(c) {
+  document.querySelectorAll('#hlSwatches .sw').forEach(b => b.classList.toggle('sel', b.dataset.color.toLowerCase() === String(c).toLowerCase()));
+}
+$('#hlSwatches').append(...HL_COLOURS.map(c => {
+  const b = document.createElement('button'); b.className = 'sw'; b.type = 'button';
+  b.dataset.color = c; b.style.background = c; b.title = 'Highlight colour';
+  b.onclick = () => { setSwatch(c); applyProps(); };
+  return b;
+}));
+setSwatch(S.props.hl);
+
+// Light / dark theme, remembered on this computer.
+function setTheme(dark) {
+  document.body.classList.toggle('dark', dark);
+  $('#bTheme use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+  $('#bTheme').title = dark ? 'Light mode' : 'Dark mode';
+}
+$('#bTheme').onclick = () => {
+  const dark = !document.body.classList.contains('dark'); setTheme(dark);
+  try { localStorage.setItem('pdfEditorTheme', dark ? 'dark' : 'light'); } catch (e) { /* storage unavailable */ }
+};
+(() => {
+  let t = null; try { t = localStorage.getItem('pdfEditorTheme'); } catch (e) { /* storage unavailable */ }
+  setTheme(t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+})();
 
 document.querySelectorAll('button.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
 $('#bOpen').onclick = () => $('#fOpen').click();
@@ -1044,6 +1218,7 @@ $('#bSave').onclick = save;
 $('#bRotL').onclick = () => rotateFromToolbar(true);
 $('#bRotR').onclick = () => rotateFromToolbar(false);
 $('#bUndo').onclick = undo;
+$('#bRedo').onclick = redo;
 
 function setZoom(z) { S.zoom = Math.min(4, Math.max(0.3, z)); renderAll(); }
 $('#bZoomIn').onclick = () => setZoom(S.zoom * 1.2);
@@ -1057,12 +1232,14 @@ $('#bFit').onclick = () => {
 window.addEventListener('keydown', e => {
   const el = document.activeElement, typing = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
+  if ((e.ctrlKey || e.metaKey) && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#fOpen').click(); return; }
   if (e.key === 'Escape') { if (el && el.blur) el.blur(); select(null); setTool('select'); return; }
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel) { e.preventDefault(); pushHistory(); removeAnnot(S.sel); return; }
   if (e.key.toLowerCase() === 'r') { e.preventDefault(); rotateFromToolbar(e.shiftKey); return; }
-  const map = { v: 'select', e: 'edit', t: 'text', w: 'whiteout', h: 'highlight', d: 'draw' }, t = map[e.key.toLowerCase()];
+  const map = { v: 'select', e: 'edit', t: 'text', w: 'whiteout', h: 'highlight', d: 'draw', s: 'sign' }, t = map[e.key.toLowerCase()];
   if (t) { e.preventDefault(); setTool(t); }
 });
 
@@ -1197,6 +1374,8 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     document.querySelectorAll('.ff').forEach(el => el.remove());
   } catch (e) { log.push('FAIL exception: ' + (e.stack || e)); }
   S.dirty = false;
+  setTool('highlight');
+  const q = new URLSearchParams(location.search); if (q.has('dark')) setTheme(true); if (q.has('light')) setTheme(false);
   pre.textContent = 'SELFTEST ' + (log.some(l => l.startsWith('FAIL')) ? 'FAILED' : 'ALL PASSED') + '\n' + log.join('\n');
 })();
 </script>

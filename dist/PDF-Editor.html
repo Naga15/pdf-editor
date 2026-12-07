@@ -106,6 +106,10 @@
   .th { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 8px 5px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
   .th:hover { background: var(--hover); }
   .th canvas { display: block; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.28); }
+  .thw { position: relative; }
+  .thov { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; overflow: hidden; }
+  .thov .del, .thov .grip, .thov .rs, .thov .notepop { display: none !important; }
+  .thov .an { outline: none !important; }
   .th span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .th.cur canvas { outline: 2px solid var(--accent); outline-offset: 2px; }
   .th.cur span { color: var(--accent); font-weight: 700; }
@@ -292,6 +296,12 @@
   .restore .rtxt { flex: 1; font-size: 14px; line-height: 1.45; }
   .restore .rtxt span { color: var(--muted); font-size: 13px; }
   .restore .btn { height: 36px; }
+  .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .keys h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .keys h4:first-child { margin-top: 0; }
+  .keys p { display: flex; align-items: center; gap: 4px; margin: 0; padding: 4px 0; font-size: 13.5px; border-bottom: 1px solid var(--line); }
+  .keys p span { margin-left: 10px; }
+  kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--panel); font: 600 12px/18px Inter, system-ui, sans-serif; text-align: center; }
   #homeMsg { margin-top: 18px; color: var(--danger); font-size: 13.5px; min-height: 1em; }
   .hfoot { margin-top: 30px; color: var(--muted); font-size: 12.5px; text-align: center; }
 
@@ -694,6 +704,26 @@
   <div class="dlg-f"><button id="sigSaved" type="button" class="btn ghost">Use saved signature</button><span class="spacer"></span><button id="sigCancel" type="button" class="btn ghost" data-close>Cancel</button><button id="sigUse" type="button" class="btn primary">Place signature</button></div>
 </dialog>
 
+<dialog id="keysDlg" class="dlg" style="width: 620px">
+  <div class="dlg-h"><h2>Keyboard shortcuts</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b"><div class="keys">
+    <div><h4>File</h4>
+      <p><kbd>Ctrl</kbd><kbd>O</kbd><span>Open</span></p><p><kbd>Ctrl</kbd><kbd>S</kbd><span>Save</span></p><p><kbd>Ctrl</kbd><kbd>P</kbd><span>Print</span></p>
+      <p><kbd>Ctrl</kbd><kbd>F</kbd><span>Search</span></p><p><kbd>Ctrl</kbd><kbd>Z</kbd><span>Undo</span></p><p><kbd>Ctrl</kbd><kbd>Y</kbd><span>Redo</span></p>
+      <h4>Pages</h4>
+      <p><kbd>PgUp</kbd><kbd>PgDn</kbd><span>Previous / next page</span></p><p><kbd>Home</kbd><kbd>End</kbd><span>First / last page</span></p>
+      <p><kbd>R</kbd><span>Rotate right</span></p><p><kbd>Shift</kbd><kbd>R</kbd><span>Rotate left</span></p>
+      <p><kbd>Ctrl</kbd><kbd>+</kbd><kbd>−</kbd><span>Zoom in / out</span></p><p><kbd>Ctrl</kbd><kbd>0</kbd><span>Fit width</span></p></div>
+    <div><h4>Tools</h4>
+      <p><kbd>V</kbd><span>Select</span></p><p><kbd>E</kbd><span>Edit text</span></p><p><kbd>T</kbd><span>Add text</span></p><p><kbd>W</kbd><span>Whiteout</span></p>
+      <p><kbd>H</kbd><span>Highlight</span></p><p><kbd>U</kbd><span>Underline</span></p><p><kbd>K</kbd><span>Strike-through</span></p><p><kbd>N</kbd><span>Comment</span></p>
+      <p><kbd>D</kbd><span>Draw</span></p><p><kbd>G</kbd><span>Shapes</span></p><p><kbd>S</kbd><span>Sign</span></p>
+      <h4>Selected item</h4>
+      <p><kbd>Ctrl</kbd><kbd>C</kbd><kbd>V</kbd><span>Copy, paste</span></p><p><kbd>Ctrl</kbd><kbd>D</kbd><span>Duplicate</span></p>
+      <p><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>Nudge (Shift: further)</span></p><p><kbd>Del</kbd><span>Remove</span></p>
+      <p><kbd>Esc</kbd><span>Close panel, back to Select</span></p><p><kbd>?</kbd><span>This list</span></p></div>
+  </div></div>
+</dialog>
 <dialog id="unsavedDlg" class="dlg" style="width: 460px">
   <div class="dlg-h"><h2 id="usTitle">Save changes?</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
   <div class="dlg-b"><p id="usText" style="margin: 0; line-height: 1.5">If you don't save, your changes will be lost.</p></div>
@@ -1040,10 +1070,26 @@ async function pageInfo(p) {
 const io = new IntersectionObserver(entries => {
   for (const en of entries) if (en.isIntersecting) paintPage(en.target);
 }, { root: $('#scroller'), rootMargin: '700px 0px' });
+// Pages far from view give their picture back (each one can take 10 MB or more); they are drawn again on the way back.
+const farIo = new IntersectionObserver(entries => {
+  for (const en of entries) if (!en.isIntersecting) unpaintPage(en.target);
+}, { root: $('#scroller'), rootMargin: '2500px 0px' });
+function unpaintPage(sheet) {
+  if (sheet._task) { sheet._task.cancel(); sheet._task = null; }
+  if (!sheet.dataset.painted) return;
+  delete sheet.dataset.painted;
+  const c = sheet.querySelector('canvas'); if (c) { c.width = 0; c.height = 0; }
+}
 
 async function renderAll() {
   const sc = $('#scroller'), host = $('#pages'), st = sc.scrollTop, tok = ++S.tok;
-  io.disconnect();
+  io.disconnect(); farIo.disconnect();
+  // Keep the pictures already on screen as stand-ins, so zooming or undoing never flashes white.
+  const before = new Map();
+  host.querySelectorAll('.sheet').forEach(sh => {
+    if (sh._task) { sh._task.cancel(); sh._task = null; }
+    const c = sh.querySelector('canvas'); if (c && c.width && sh.dataset.key) before.set(sh.dataset.key + '#' + sh.dataset.i, c);
+  });
   const shells = [], infos = await Promise.all(S.pages.map(pageInfo));
   if (tok !== S.tok) return;
   for (let i = 0; i < S.pages.length; i++) {
@@ -1051,11 +1097,15 @@ async function renderAll() {
     p._pg = info.pg; p._vp = info.vp; p._rot = info.rot; p._items = null; p._fitems = null;
     shells.push(shell(i));
   }
+  shells.forEach((sh, i) => {
+    const sheet = sh.ov.parentElement, old = before.get(sheet.dataset.key + '#' + i);
+    if (old) sheet.querySelector('canvas').replaceWith(old);
+  });
   host.replaceChildren(...shells.map(s => s.sec));
   S.ovs = shells.map(s => s.ov);
   for (let i = 0; i < S.pages.length; i++) renderOverlay(i);
   sc.scrollTop = st;
-  host.querySelectorAll('.sheet').forEach(s => io.observe(s));
+  host.querySelectorAll('.sheet').forEach(s => { io.observe(s); farIo.observe(s); });
   renderThumbs(); renderOrg();
   if (F.q) runFind(F.q, true);
   if (!$('#panel').hidden && PANEL.tab === 'bookmarks') refreshBookmarks();
@@ -1077,7 +1127,8 @@ function renderThumbs() {
     th.title = `Page ${i + 1}. Click to go there, Ctrl+click to select several, drag to reorder, right-click for page actions.`;
     const c = document.createElement('canvas'); c.style.width = p._vp.width * k + 'px'; c.style.height = p._vp.height * k + 'px';
     const n = document.createElement('span'); n.textContent = i + 1;
-    th.append(c, n);
+    const wrap = document.createElement('div'); wrap.className = 'thw'; wrap.append(c);
+    th.append(wrap, n);
     th.addEventListener('click', e => thumbClick(e, i));
     th.addEventListener('contextmenu', e => { e.preventDefault(); if (!S.picked.has(i)) { S.picked.clear(); S.picked.add(i); markPicked(); } pageMenu(e.clientX, e.clientY); });
     th.addEventListener('dragstart', e => { S.dragPage = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-pdf-page', String(i)); });
@@ -1097,6 +1148,7 @@ function renderThumbs() {
     return th;
   });
   $('#thumbs').replaceChildren(...els);
+  S.pages.forEach((_, i) => thumbMarks.add(i)); flushThumbMarks();
   els.forEach(t => tio.observe(t));
 }
 function clearDrop() { document.querySelectorAll('.drop-before,.drop-after').forEach(t => t.classList.remove('drop-before', 'drop-after')); }
@@ -1171,7 +1223,7 @@ function shell(i) {
     <button data-a="blank" title="Insert a blank page after this one">${ic('i-blank')}</button>
     <button data-a="del" class="danger" title="Delete this page">${ic('i-trash')}</button></span>`;
   head.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pageOp(b.dataset.a, i); });
-  const sheet = document.createElement('div'); sheet.className = 'sheet'; sheet.dataset.i = i;
+  const sheet = document.createElement('div'); sheet.className = 'sheet'; sheet.dataset.i = i; sheet.dataset.key = `${p.src}:${p.idx}:${p._rot}`;
   sheet.style.width = p._vp.width * z + 'px'; sheet.style.height = p._vp.height * z + 'px';
   const c = document.createElement('canvas');
   const ov = document.createElement('div'); ov.className = 'ov';
@@ -1190,16 +1242,38 @@ async function paintPage(sheet) {
   const p = S.pages[+sheet.dataset.i]; if (!p || !p._pg) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const vp = p._pg.getViewport({ scale: S.zoom * dpr, rotation: p._rot });
-  const c = sheet.querySelector('canvas');
+  const c = document.createElement('canvas');   // drawn off-screen, then swapped in whole
   c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-  try {
-    await p._pg.render({ canvasContext: c.getContext('2d'), viewport: vp,
-                         annotationMode: pdfjsLib.AnnotationMode.ENABLE }).promise;
-  } catch (e) { console.warn('render failed', e); }
+  const task = p._pg.render({ canvasContext: c.getContext('2d'), viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE });
+  sheet._task = task;
+  try { await task.promise; }
+  catch (e) { if (!e || e.name !== 'RenderingCancelledException') console.warn('render failed', e); return; }
+  if (sheet._task !== task) return;
+  sheet._task = null;
+  const old = sheet.querySelector('canvas'); if (old) old.replaceWith(c);
+}
+
+// Copy a page's added items onto its thumbnail, scaled down, so the panel shows the edited page.
+const thumbMarks = new Set(); let thumbMarkT = 0;
+function queueThumbMarks(i) { thumbMarks.add(i); clearTimeout(thumbMarkT); thumbMarkT = setTimeout(flushThumbMarks, 250); }
+function flushThumbMarks() {
+  for (const i of thumbMarks) {
+    const th = $(`#thumbs .th[data-i="${i}"]`), ov = S.ovs[i], p = S.pages[i];
+    if (!th || !ov || !p || !p._vp) continue;
+    const wrap = th.querySelector('.thw'); if (!wrap) continue;
+    let tov = wrap.querySelector('.thov');
+    const items = [...ov.children].filter(el => el.classList.contains('an') || el.classList.contains('cropshade'));
+    if (!items.length) { if (tov) tov.remove(); continue; }
+    if (!tov) { tov = document.createElement('div'); tov.className = 'thov'; tov.setAttribute('inert', ''); tov.setAttribute('aria-hidden', 'true'); wrap.append(tov); }
+    Object.assign(tov.style, { width: p._vp.width * S.zoom + 'px', height: p._vp.height * S.zoom + 'px', transform: `scale(${th._k / S.zoom})` });
+    tov.replaceChildren(...items.map(el => { const c = el.cloneNode(true); c.classList.remove('sel'); c.removeAttribute('contenteditable'); return c; }));
+  }
+  thumbMarks.clear();
 }
 
 function renderOverlay(i) {
   const p = S.pages[i], ov = S.ovs[i]; if (!ov) return;
+  queueThumbMarks(i);
   const src = S.sources[p.src], kids = [];
   for (const f of (src.fields[p.idx] || [])) kids.push(fieldEl(f, src, p));
   for (const a of p.annots) kids.push(annotEl(a, i));
@@ -1269,7 +1343,7 @@ function annotEl(a, i) {
       if (!hist) { pushHistory(); hist = true; }
       S.fresh.delete(a.id);
       a.text = t.innerText.replace(/\r/g, '').replace(/\n$/, '');
-      S.dirty = true;
+      S.dirty = true; queueThumbMarks(i);
     });
     t.addEventListener('blur', () => {
       hist = false;
@@ -2819,6 +2893,7 @@ $('#bMore').onclick = e => {
     { label: 'Save pages as pictures…', icon: 'i-pdf2x', disabled: no, act: openImgExport },
     { label: 'Print', icon: 'i-print', kbd: 'Ctrl+P', disabled: no, act: printDoc },
     '-',
+    { label: 'Keyboard shortcuts', icon: 'i-help', kbd: '?', act: () => $('#keysDlg').showModal() },
     { label: 'Close document', icon: 'i-close', disabled: no, act: closeDoc },
   ], r.right - 290, r.bottom + 6);
 };
@@ -2888,6 +2963,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#toolsView').hidden) { closeTools(); return; }
   if (e.key === 'Escape' && !$('#org').hidden) { closeOrg(); return; }
   if (mod && k === 'o') { e.preventDefault(); pickPdfs(false, false); return; }
+  if (e.key === '?' && !typing) { e.preventDefault(); $('#keysDlg').showModal(); return; }
   if (!S.pages.length || !$('#org').hidden || !$('#toolsView').hidden) return;
   if (mod && k === 's') { e.preventDefault(); openSave(); return; }
   if (mod && k === 'p') { e.preventDefault(); printDoc(); return; }
@@ -2910,6 +2986,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Delete' && S.picked.size) { e.preventDefault(); pagesOp('del'); return; }
   const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   if (arrows[e.key] && S.sel) { e.preventDefault(); const s = e.shiftKey ? 10 : 1; nudge(arrows[e.key][0] * s, arrows[e.key][1] * s); return; }
+  if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); scrollToPage(e.key === 'Home' ? 0 : S.pages.length - 1); return; }
   if (e.key === 'PageDown' || e.key === 'PageUp') {
     if (!S.pages.length) return; e.preventDefault();
     scrollToPage(Math.max(0, Math.min(S.pages.length - 1, currentPage() + (e.key === 'PageDown' ? 1 : -1)))); return;
@@ -3672,6 +3749,10 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     setTimeout(() => $('#usSave').click(), 50); setTimeout(() => $('#saveDlg').close(), 150);
     ok('unsaved: save dialog cancelled keeps document', (await confirmLeave()) === false);
 
+    // Thumbnails show what was added to their page.
+    renderOverlay(0); flushThumbMarks();
+    ok('thumbnail shows added items', document.querySelectorAll('#thumbs .th[data-i="0"] .thov .an').length === S.pages[0].annots.length && S.pages[0].annots.length > 0,
+       String(document.querySelectorAll('#thumbs .th[data-i="0"] .thov .an').length));
     // pdf.js runs in a background worker, not on the page's own thread.
     const wt = openPdf((await buildPdf([0])).bytes); await wt.promise;
     ok('pdf.js uses a background worker', PDFW ? PDFW._port instanceof Worker : !!(wt._worker && wt._worker._webWorker)); await wt.destroy();
@@ -3707,6 +3788,7 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     if (v === 'redact') { S.pages[0].annots.push({ id: nid(), type: 'redact', x: 70, y: 84, w: 150, h: 18 }); renderOverlay(0); setTool('redact'); }
     if (v === 'org') { S.picked.add(0); openOrg(); }
     if (v === 'tools') openTools();
+    if (v === 'keys') $('#keysDlg').showModal();
     if (v === 'home') closeDoc();
     if (v === 'unsaved') { S.dirty = true; updateUi(); confirmLeave(); }
     if (v === 'restore') { await closeDoc(); $('#restoreInfo').textContent = '"selftest.pdf", 2 pages, last changed Mon 3:42 PM. The window was closed before it was saved.'; $('#restoreBox').hidden = false; }

@@ -286,6 +286,10 @@
   .recent .rx { color: var(--muted); width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; }
   .recent .rx:hover { background: var(--line); color: var(--ink); }
   .recent .rx svg { width: 15px; height: 15px; }
+  .restore { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--line-strong); border-left: 4px solid #f59e0b; border-radius: 10px; background: var(--panel); text-align: left; }
+  .restore .rtxt { flex: 1; font-size: 14px; line-height: 1.45; }
+  .restore .rtxt span { color: var(--muted); font-size: 13px; }
+  .restore .btn { height: 36px; }
   #homeMsg { margin-top: 18px; color: var(--danger); font-size: 13.5px; min-height: 1em; }
   .hfoot { margin-top: 30px; color: var(--muted); font-size: 12.5px; text-align: center; }
 
@@ -597,6 +601,11 @@
   <div class="vhead"><img id="homeLogo" alt=""><h1>PDF Editor</h1><span class="spacer"></span>
     <button class="btn icon ghost themeBtn" title="Dark mode" aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg></button></div>
   <div class="vbody"><div class="hwrap">
+    <div id="restoreBox" class="restore" hidden>
+      <div class="rtxt"><b>Unsaved work found</b><br><span id="restoreInfo"></span></div>
+      <button id="restoreNo" class="btn ghost">Discard</button>
+      <button id="restoreYes" class="btn primary">Restore</button>
+    </div>
     <h1>Open a PDF to start editing</h1>
     <p class="sub">Edit text, highlight, draw, sign and combine pages, then save a new copy. Everything stays on this computer.</p>
     <div class="drop">
@@ -682,6 +691,11 @@
   <div class="dlg-f"><button id="sigSaved" type="button" class="btn ghost">Use saved signature</button><span class="spacer"></span><button id="sigCancel" type="button" class="btn ghost" data-close>Cancel</button><button id="sigUse" type="button" class="btn primary">Place signature</button></div>
 </dialog>
 
+<dialog id="unsavedDlg" class="dlg" style="width: 460px">
+  <div class="dlg-h"><h2 id="usTitle">Save changes?</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b"><p id="usText" style="margin: 0; line-height: 1.5">If you don't save, your changes will be lost.</p></div>
+  <div class="dlg-f"><button id="usDiscard" type="button" class="btn ghost no">Don't save</button><span class="spacer"></span><button type="button" class="btn ghost" data-close>Cancel</button><button id="usSave" type="button" class="btn primary"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Save…</button></div>
+</dialog>
 <dialog id="saveDlg" class="dlg">
   <div class="dlg-h"><h2>Save PDF</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
   <div class="dlg-b">
@@ -925,8 +939,9 @@ async function openFiles(files, append, handles) {
   files = [...files].filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
   if (!files.length) { S.afterOpen = null; return; }
   if (!append) {
-    if (S.dirty && S.pages.length && !confirm('Discard the changes in the current document?')) { S.afterOpen = null; return; }
+    if (!await confirmLeave()) { S.afterOpen = null; return; }
     S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = files[0].name;
+    $('#restoreBox').hidden = true;
     S.picked.clear(); thumbCache.clear();
   } else { pushHistory(); }
   for (const f of files) {
@@ -1433,6 +1448,7 @@ function updateUi() {
   $('#fname').title = $('#fname').textContent; $('#fileBox').hidden = !has;
   document.title = (has ? S.fileName + ' – ' : '') + 'Local PDF Editor';
   trackPage();
+  scheduleRecovery();
 }
 
 const SHAPES = ['rect', 'ellipse', 'line', 'arrow'];
@@ -2109,10 +2125,30 @@ $('#svGo').onclick = async () => {
   }
   const name = ($('#svName').value.trim() || baseName() + '-edited').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
   const opts = { flatten: $('#svFlat').checked, scrub: $('#svScrub').checked };
-  $('#saveDlg').close();
+  S.saving = true; $('#saveDlg').close();
   const res = await writePdf(name, () => buildPdf(only, opts));
+  S.saving = false;
   if (res && !only) { S.dirty = false; S.savedOnce = true; updateUi(); }
+  if (S.afterSave) { const f = S.afterSave; S.afterSave = null; f(!!res && !only); }
 };
+$('#saveDlg').addEventListener('close', () => {   // closed without saving
+  if (!S.saving && S.afterSave) { const f = S.afterSave; S.afterSave = null; f(false); }
+});
+
+// Asked before something would throw away unsaved changes. Resolves true when it is fine to go ahead.
+async function confirmLeave() {
+  if (!S.dirty || !S.pages.length) return true;
+  const d = $('#unsavedDlg');
+  $('#usTitle').textContent = `Save changes to "${S.fileName}"?`;
+  $('#usText').textContent = "If you don't save, your changes to this document will be lost. Saving makes a new copy; the original is not changed.";
+  d.returnValue = '';
+  const choice = await new Promise(ok => { d.addEventListener('close', () => ok(d.returnValue), { once: true }); d.showModal(); $('#usSave').focus(); });
+  if (choice === 'discard') return true;
+  if (choice !== 'save') return false;
+  return new Promise(ok => { S.afterSave = ok; openSave(); if (!$('#saveDlg').open) { S.afterSave = null; ok(false); } });
+}
+$('#usDiscard').onclick = () => $('#unsavedDlg').close('discard');
+$('#usSave').onclick = () => $('#unsavedDlg').close('save');
 const save = openSave;
 
 // "1-3, 6" <-> [0, 1, 2, 5]
@@ -2880,14 +2916,18 @@ async function pickPdfs(multiple, append) {
 let recentDb = null;
 function idb() {
   return recentDb || (recentDb = new Promise((ok, bad) => {
-    const r = indexedDB.open('pdfEditor', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('recent', { keyPath: 'id' });
+    const r = indexedDB.open('pdfEditor', 2);
+    r.onupgradeneeded = () => {
+      const names = r.result.objectStoreNames;
+      if (!names.contains('recent')) r.result.createObjectStore('recent', { keyPath: 'id' });
+      if (!names.contains('session')) r.result.createObjectStore('session', { keyPath: 'k' });
+    };
     r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error);
   }));
 }
-function idbDo(mode, fn) {
+function idbDo(mode, fn, store = 'recent') {
   return idb().then(db => new Promise((ok, bad) => {
-    const tx = db.transaction('recent', mode), q = fn(tx.objectStore('recent'));
+    const tx = db.transaction(store, mode), q = fn(tx.objectStore(store));
     tx.oncomplete = () => ok(q && q.result); tx.onerror = () => bad(tx.error);
   }));
 }
@@ -2935,6 +2975,89 @@ async function openRecent(r) {
 }
 $('#recentClear').onclick = () => idbDo('readwrite', st => st.clear()).then(refreshRecent).catch(() => {});
 
+/* ---------- recovering unsaved work ----------
+   While there are unsaved changes, a copy of the open document (its PDFs, pages and everything added)
+   is kept in this browser's storage on this computer, so closing the window by mistake loses nothing.
+   It is deleted as soon as the work is saved or the document is closed. */
+const NO_RECOVERY = new URLSearchParams(location.search).has('selftest');
+let recoveryTimer = 0, recoveryKept = new WeakSet(), recoveryQueue = Promise.resolve();
+function scheduleRecovery() {
+  if (NO_RECOVERY) return;
+  clearTimeout(recoveryTimer);
+  if (S.dirty && S.pages.length) recoveryTimer = setTimeout(() => { recoveryQueue = recoveryQueue.then(writeRecovery).catch(() => {}); }, 1200);
+  else if (!S.restoring) recoveryQueue = recoveryQueue.then(clearRecovery).catch(() => {});
+}
+function recoveryMeta() {
+  const used = new Set(S.pages.flatMap(p => p.annots.map(a => a.img).filter(Boolean)));
+  const images = {};
+  for (const id of used) if (S.images[id]) { const { dataUrl, kind, w, h } = S.images[id]; images[id] = { dataUrl, kind, w, h }; }
+  return { k: 'meta', time: Date.now(), fileName: S.fileName, savedOnce: !!S.savedOnce, pages: JSON.parse(snap()), images,
+           sources: S.sources.map(src => ({ values: src.values, dirty: [...src.dirty] })) };
+}
+async function writeRecovery() {
+  if (!S.dirty || !S.pages.length) return;
+  const writes = [];
+  S.sources.forEach((src, i) => {
+    if (!recoveryKept.has(src)) writes.push(st => st.put({ k: 'src' + i, name: src.name, blank: src.blank || null, bytes: src.bytes }));
+  });
+  const meta = recoveryMeta(), n = S.sources.length;
+  await idbDo('readwrite', st => {
+    for (const w of writes) w(st);
+    const old = st.getAllKeys();   // drop sources left over from a bigger earlier document
+    old.onsuccess = () => old.result.forEach(k => { if (/^src\d+$/.test(k) && +k.slice(3) >= n) st.delete(k); });
+    return st.put(meta);
+  }, 'session');
+  S.sources.forEach(src => recoveryKept.add(src));
+}
+async function clearRecovery() {
+  recoveryKept = new WeakSet();
+  await idbDo('readwrite', st => st.clear(), 'session');
+}
+async function readRecovery() {
+  try {
+    const all = await idbDo('readonly', st => st.getAll(), 'session') || [];
+    const meta = all.find(r => r.k === 'meta');
+    if (!meta) return null;
+    const srcs = meta.sources.map((_, i) => all.find(r => r.k === 'src' + i));
+    return srcs.every(Boolean) ? { meta, srcs } : null;
+  } catch (e) { return null; }
+}
+async function restoreRecovery({ meta, srcs }) {
+  S.restoring = true;
+  try {
+    S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.picked.clear(); thumbCache.clear();
+    for (let i = 0; i < srcs.length; i++) {
+      const r = srcs[i], bytes = new Uint8Array(r.bytes);
+      const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const src = { name: r.name, bytes, pdf, fields: {}, values: {}, dirty: new Set(), hasFields: false, encrypted: false };
+      if (r.blank) src.blank = r.blank;
+      await readFields(src);
+      Object.assign(src.values, meta.sources[i].values); src.dirty = new Set(meta.sources[i].dirty);
+      S.sources.push(src); recoveryKept.add(src);
+    }
+    for (const [id, im] of Object.entries(meta.images)) S.images[id] = { ...im, bytes: dataUrlBytes(im.dataUrl) };
+    S.pages = meta.pages; S.fileName = meta.fileName; S.savedOnce = meta.savedOnce; S.dirty = true;
+    await renderAll();
+    status('Your unsaved work is back. Save when you are ready.');
+  } finally { S.restoring = false; }
+  updateUi();
+}
+async function offerRecovery() {
+  if (NO_RECOVERY) return;
+  const rec = await readRecovery();
+  if (!rec) return;
+  if (S.pages.length) {   // a PDF was opened by double-click: the old work waits until this one is closed
+    if (!S.dirty) status(`Unsaved work on "${rec.meta.fileName}" from an earlier session can be restored after you close this document.`);
+    return;
+  }
+  const t = new Date(rec.meta.time);
+  $('#restoreInfo').textContent = `"${rec.meta.fileName}", ${rec.meta.pages.length} page${rec.meta.pages.length > 1 ? 's' : ''}, last changed `
+    + t.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '. The window was closed before it was saved.';
+  $('#restoreBox').hidden = false;
+  $('#restoreYes').onclick = async () => { $('#restoreBox').hidden = true; await restoreRecovery(rec); };
+  $('#restoreNo').onclick = async () => { $('#restoreBox').hidden = true; await clearRecovery().catch(() => {}); };
+}
+
 // Home screen task cards: open a PDF, then go straight to the tool.
 function startTask(task) {
   if (task === 'images') { $('#fImgs').click(); return; }
@@ -2948,12 +3071,13 @@ $('#hCombine').onclick = () => pickPdfs(true, false);
 $('#hAllTools').onclick = () => openTools();
 (() => { const l = document.querySelector('link[rel=icon][sizes="192x192"]'); if (l) $('#homeLogo').src = l.href; else $('#homeLogo').remove(); })();
 
-function closeDoc() {
-  if (S.dirty && S.pages.length && !confirm('Close without saving your changes?')) return;
+async function closeDoc() {
+  if (!await confirmLeave()) return;
   S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = '';
   S.picked.clear(); thumbCache.clear(); F.hits = []; F.q = ''; $('#findQ').value = '';
   $('#panel').hidden = true; $('#bFind').classList.remove('active'); closeOrg();
   setTool('select'); renderAll(); status('Ready.');
+  offerRecovery();
 }
 
 /* ---------- pictures to PDF ---------- */
@@ -3278,6 +3402,7 @@ $('#ixOk').onclick = () => {
 updateUi();
 
 // When launched by the Windows "Open with" helper, the PDF arrives embedded in the page.
+if (!window.__PDF_PRELOAD) offerRecovery();
 if (window.__PDF_PRELOAD) (async () => {
   const pl = window.__PDF_PRELOAD; window.__PDF_PRELOAD = null;
   try {
@@ -3286,6 +3411,7 @@ if (window.__PDF_PRELOAD) (async () => {
     if (!$('#status').classList.contains('warn') && pl.path)
       status(`Opened ${pl.path}. Save asks where to put the edited copy; the original is never changed.`);
   } catch (e) { console.error(e); status(`Could not open "${pl.name}": ${e.message || e}`, true); }
+  offerRecovery();
 })();
 
 /* ---------- built-in self-test: open index.html?selftest=1 ---------- */
@@ -3481,6 +3607,25 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     ok('typed signature', !!ts && ts.width > 60 && ts.height > 20, ts ? `${ts.width}x${ts.height}` : 'none');
     $('#sigName').value = '';
 
+    // Unsaved-work recovery: what is stored brings back the same pages, items and form values.
+    S.pages[0].annots.push({ id: nid(), type: 'text', x: 40, y: 40, text: 'recover me', font: 'Helvetica', bold: false, italic: false, size: 12, color: '#000000' });
+    const keepSnap = snap(), keepVals = JSON.stringify(S.sources[0].values), keepN = S.sources.length;
+    const rmeta = JSON.parse(JSON.stringify(recoveryMeta()));
+    const rsrcs = S.sources.map(src => ({ name: src.name, blank: src.blank || null, bytes: src.bytes.slice() }));
+    await restoreRecovery({ meta: rmeta, srcs: rsrcs });
+    ok('recovery restores pages and items', snap() === keepSnap && S.sources.length === keepN && S.dirty);
+    ok('recovery restores form values', JSON.stringify(S.sources[0].values) === keepVals);
+    await idbDo('readwrite', st => st.put({ k: 'probe', v: 1 }), 'session');
+    ok('recovery storage works', (await idbDo('readonly', st => st.get('probe'), 'session') || {}).v === 1);
+    await idbDo('readwrite', st => st.clear(), 'session');
+    // "Save changes?": Cancel keeps the document, Don't save lets it go.
+    setTimeout(() => $('#unsavedDlg').close(''), 50);
+    ok('unsaved: cancel keeps document', (await confirmLeave()) === false && S.pages.length > 0);
+    setTimeout(() => $('#usDiscard').click(), 50);
+    ok("unsaved: don't save continues", (await confirmLeave()) === true);
+    setTimeout(() => $('#usSave').click(), 50); setTimeout(() => $('#saveDlg').close(), 150);
+    ok('unsaved: save dialog cancelled keeps document', (await confirmLeave()) === false);
+
     // Show the saved result in the editor so a screenshot proves what the output looks like.
     S.dirty = false;
     await openFiles([new File([r4.bytes], 'selftest-output.pdf', { type: 'application/pdf' })], false);
@@ -3502,6 +3647,8 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     if (v === 'org') { S.picked.add(0); openOrg(); }
     if (v === 'tools') openTools();
     if (v === 'home') closeDoc();
+    if (v === 'unsaved') { S.dirty = true; updateUi(); confirmLeave(); }
+    if (v === 'restore') { await closeDoc(); $('#restoreInfo').textContent = '"selftest.pdf", 2 pages, last changed Mon 3:42 PM. The window was closed before it was saved.'; $('#restoreBox').hidden = false; }
     if (v === 'save') openSave();
     if (v === 'sign') { openSign(); sigTab(q.get('tab') || 'draw'); if (q.get('tab') === 'type') { $('#sigName').value = 'Alex Morgan'; paintSigFonts(); } }
     if (v === 'panel') openPanel(q.get('tab') || 'comments');

@@ -99,6 +99,7 @@ The moon / sun button at the top right switches between light and dark mode. Unt
 - **Edit text** covers the original words and types the replacement on top, so the font can look slightly different from the original.
 - Scanned PDFs are pictures of pages and have no editable text. Use **Whiteout**, then **Add text**. Find, and the snapping of highlights to lines, also need real text.
 - **Whiteout** and **Edit text** cover the old words rather than deleting them, so the old words can still be found or copied from the saved file. To remove private information, use **Redact**.
+- **Closing with unsaved changes.** Close document or opening another PDF asks whether to save first. Closing the window shows the browser's own "Leave?" warning, whose wording a web page cannot change. If you choose Leave anyway, nothing is lost: while there are unsaved changes, a copy of your work is kept in this browser's storage on this computer, and the start screen offers to **Restore** it next time. That copy is deleted when you save, close the document or choose **Discard**.
 - **Recent files** stores only each file's name, page count and a pointer to it, in this browser's own storage on this computer. To reopen a file, the browser asks your permission. Files opened by double-clicking a PDF in Windows are not listed. **Clear list** empties it.
 - Typed text supports English and Western European characters only.
 - Password-protected PDFs cannot be edited, and this editor cannot add a password.

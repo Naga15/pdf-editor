@@ -39,26 +39,40 @@ It builds **PDF Editor.app** in your Applications folder (`~/Applications`). To 
 
 ## How to use it
 
-1. Click **Open** (or drag a PDF onto the window).
-2. The left panel shows every page. Click a thumbnail to jump to it, drag thumbnails to reorder pages, Ctrl+click or Shift+click to pick several, and right-click for page actions. The panel button at the far left of the top row hides it.
-3. Pick a tool from the second row:
+1. The start screen has **Open PDF**, **Combine several PDFs**, shortcuts straight to a task (edit text, sign, merge, annotate, pictures to PDF) and your **Recent files**. You can also drag a PDF onto the window.
+2. The left panel shows every page. Click a thumbnail to jump to it, drag thumbnails to reorder pages, Ctrl+click or Shift+click to pick several, and right-click for page actions. **Organize** opens a big grid of the pages for reordering, rotating, duplicating, extracting and deleting, with each merged file shown in its own colour.
+3. Pick a tool from the second row. The bar underneath shows that tool's settings:
    - **Select**: click anything you added to move it, resize it from the corner, or right-click it to duplicate, copy, delete or change its stacking order.
-   - **Rotate left / right**: turns the page you are looking at, the pages picked in the panel, or every page with **all pages** ticked.
    - **Edit text**: click existing text to change it.
    - **Add text**: click anywhere and type. Choose the font, size, bold, italic and colour in the bar underneath.
-   - **Highlight**, **Underline**, **Strike-through**: drag across text. The mark snaps to the lines of text, as in Adobe.
-   - **Note**: click to drop a comment. It is saved as a real PDF comment, so Adobe, Foxit, Edge and Chrome list it with their comments.
+   - **Whiteout**: drag a box to cover something with the paper colour. It only covers; see **Redact** below.
+   - **Highlight**: drag across text. **Style** in the bar switches to **Underline** or **Strike-through**. The mark snaps to the lines of text, as in Adobe.
+   - **Comment**: click to drop a sticky note. It is saved as a real PDF comment, so Adobe, Foxit, Edge and Chrome list it with their comments.
    - **Draw**: freehand pen.
    - **Shapes**: rectangle, ellipse, line or arrow, with colour, line width and optional fill. Hold Shift for a square, a circle or straight 45° lines.
-   - **Whiteout**: drag a box to cover something.
-   - **Sign**: draw your signature and place it. It is remembered for next time.
+   - **Sign**: draw, type or upload your signature, pick the ink colour, and place it. It can be remembered for next time.
    - **Image**: insert a picture.
-   - **Stamp**: APPROVED, DRAFT, CONFIDENTIAL, PAID, today's date, your own text and more.
-   - **✓ / ✗**: place tick or cross marks.
+   - **Stamp**: APPROVED, DRAFT, CONFIDENTIAL, PAID, today's date or your own text. **Type** in the bar switches to tick and cross marks.
+   - **All tools**: every tool on one page, with a search box.
+   - **Rotate left / right** (right end of the row): turns the page you are looking at, the pages picked in the panel, or every page with **All pages** ticked.
 4. Fillable form fields appear as blue boxes you can type into.
-5. Page tools are in the panel under the thumbnails, on each page's header, and in the **⋯** menu: rotate, move up or down, duplicate, insert a blank page, delete, save some pages as a new PDF, and add page numbers. **Add PDF** merges another PDF onto the end.
-6. **Find** (the magnifier, or Ctrl+F) highlights every match; Enter goes to the next one.
-7. Click **Save**. The edited copy is saved as a new file ending in `-edited.pdf`; your original is not changed. The dot next to the file name turns orange while there are unsaved changes. **Print** (Ctrl+P) prints exactly what Save would produce.
+5. The magnifier (Ctrl+F) opens the right-hand panel:
+   - **Search** lists every match by page, with **Match case** and **Whole word**.
+   - **Comments** lists your comments and any already in the PDF.
+   - **Bookmarks** shows the PDF's outline.
+6. More tools are in **All tools** and the **⋯** menu:
+   - **Redact** removes content for good. Drag over what must go. When you save, each page with a redaction is saved as a picture of the page with those areas blacked out. Nothing under the black boxes survives, but text on those pages can no longer be selected or searched.
+   - **Watermark** puts text across one page or every page, diagonal or flat, at the colour and opacity you choose.
+   - **Header, footer & page numbers** adds numbers or your own text to every page. Your text can include {page}, {pages}, {date} and {file}.
+   - **Crop pages** trims margins. The shaded part is cut off when you save.
+   - **Split PDF** saves parts every few pages or by ranges such as `1-3; 4-6`.
+   - **Extract pages** saves chosen pages as a new PDF.
+   - **Save pages as pictures** exports PNG or JPEG files at 96, 150 or 300 dpi.
+   - **Pictures to PDF** turns photos or scans into a PDF, one per A4 page.
+   - **Close document** goes back to the start screen.
+
+   Several files go into a folder you choose.
+7. Click **Save**. Choose the file name, all pages, the current page or a range. You can also choose to flatten form fields or remove the document properties (title, author and hidden metadata). The edited copy is always a new file; your original is not changed. The dot next to the file name turns orange while there are unsaved changes. **Print** (Ctrl+P) prints exactly what Save would produce.
 
 Shortcuts:
 
@@ -66,15 +80,15 @@ Shortcuts:
 |---|---|
 | Ctrl+S / Ctrl+P / Ctrl+O | Save / Print / Open |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
-| Ctrl+F | Find text |
+| Ctrl+F | Search panel |
 | Ctrl+C, Ctrl+V, Ctrl+D | Copy, paste, duplicate the selected item |
 | Arrow keys (Shift = bigger steps) | Nudge the selected item |
 | Delete | Remove the selected item, or the pages picked in the panel |
 | Ctrl+ = / Ctrl+ − / Ctrl+0, Ctrl+mouse wheel | Zoom in / out / fit width |
 | Page Up / Page Down | Previous / next page |
 | R / Shift+R | Rotate right / left |
-| V E T H U K N D G W S | Select, Edit text, Add text, Highlight, Underline, Strike-through, Note, Draw, Shapes, Whiteout, Sign |
-| Esc | Back to Select |
+| V E T H U K N D G W S | Select, Edit text, Add text, Highlight, Underline, Strike-through, Comment, Draw, Shapes, Whiteout, Sign |
+| Esc | Close a panel or view, back to Select |
 
 On a Mac, use Cmd instead of Ctrl.
 
@@ -84,9 +98,10 @@ The moon / sun button at the top right switches between light and dark mode. Unt
 
 - **Edit text** covers the original words and types the replacement on top, so the font can look slightly different from the original.
 - Scanned PDFs are pictures of pages and have no editable text. Use **Whiteout**, then **Add text**. Find, and the snapping of highlights to lines, also need real text.
-- **Whiteout** and **Edit text** cover the old words rather than deleting them, so the old words can still be found or copied from the saved file. Do not rely on whiteout to hide private information.
+- **Whiteout** and **Edit text** cover the old words rather than deleting them, so the old words can still be found or copied from the saved file. To remove private information, use **Redact**.
+- **Recent files** stores only each file's name, page count and a pointer to it, in this browser's own storage on this computer. To reopen a file, the browser asks your permission. Files opened by double-clicking a PDF in Windows are not listed. **Clear list** empties it.
 - Typed text supports English and Western European characters only.
-- Password-protected PDFs cannot be edited.
+- Password-protected PDFs cannot be edited, and this editor cannot add a password.
 - If you reorder, delete or merge pages in a PDF with fillable fields, the fields are saved as plain text and are no longer fillable.
 
 ## Credits

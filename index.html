@@ -135,7 +135,9 @@
     html, body { height: auto; display: block; background: #fff; }
     body > *:not(#printArea) { display: none !important; }
     #printArea { display: block; }
-    #printArea canvas { display: block; width: 100%; height: auto; break-after: page; }
+    #printArea .pp { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; break-after: page; }
+    #printArea .pp:last-child { break-after: auto; }
+    #printArea img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
   }
 
   main { flex: 1; overflow: auto; position: relative; }
@@ -390,6 +392,7 @@
   body[data-tool=redact] .ov { cursor: crosshair; touch-action: none; }
   body[data-tool=redact] .an { pointer-events: none; }
 </style>
+<style id="printPageSize"></style>
 </head>
 <body data-tool="select">
 
@@ -799,12 +802,26 @@
 </dialog>
 
 <script src="vendor/pdf.min.js"></script>
-<script src="vendor/pdf.worker.min.js"></script>
+<script type="text/plain" id="pdfWorkerSrc" data-src="vendor/pdf.worker.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
 <script>
 'use strict';
 const { PDFDocument, StandardFonts, rgb, degrees, LineCapStyle, BlendMode, PDFHexString, PDFString } = PDFLib;
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+let PDFW = null;
+const openPdf = data => pdfjsLib.getDocument(PDFW ? { data, worker: PDFW } : { data });
+// pdf.js reads and draws PDFs in a background worker so the window stays responsive.
+// The single-file app carries the worker's code inline; the source folder loads it from vendor/.
+(() => {
+  const inl = document.getElementById('pdfWorkerSrc'), code = inl && inl.textContent;
+  if (code && code.length > 1000) {
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    pdfjsLib.GlobalWorkerOptions.workerSrc = url;
+    // Started here rather than by pdf.js, whose same-origin check fails for pages opened from a file.
+    // One worker serves every document, so closing a document never stops it.
+    try { PDFW = new pdfjsLib.PDFWorker({ port: new Worker(url) }); } catch (e) { /* pdf.js falls back to its own way */ }
+    inl.textContent = '';   // the copy in the page is no longer needed
+  } else pdfjsLib.GlobalWorkerOptions.workerSrc = inl.dataset.src;
+})();
 
 const $ = s => document.querySelector(s);
 const CSSFONT = {
@@ -876,7 +893,7 @@ async function openFiles(files, append, handles) {
   if (!files.length) { S.afterOpen = null; return; }
   if (!append) {
     if (!await confirmLeave()) { S.afterOpen = null; return; }
-    S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = files[0].name;
+    freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = files[0].name;
     $('#restoreBox').hidden = true;
     S.picked.clear(); thumbCache.clear();
   } else { pushHistory(); }
@@ -899,9 +916,12 @@ async function openFiles(files, append, handles) {
   else S.afterOpen = null;
 }
 
+// Let pdf.js forget documents that are no longer open (it keeps their pages in memory otherwise).
+function freeSources() { for (const src of S.sources) if (src.pdf) src.pdf.destroy().catch(() => {}); }
+
 async function addSource(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+  const pdf = await openPdf(bytes.slice()).promise;
   const src = { name: file.name, bytes, pdf, fields: {}, values: {}, dirty: new Set(), hasFields: false, encrypted: false };
   await readFields(src);
   const si = S.sources.push(src) - 1;
@@ -960,10 +980,10 @@ const io = new IntersectionObserver(entries => {
 async function renderAll() {
   const sc = $('#scroller'), host = $('#pages'), st = sc.scrollTop, tok = ++S.tok;
   io.disconnect();
-  const shells = [];
+  const shells = [], infos = await Promise.all(S.pages.map(pageInfo));
+  if (tok !== S.tok) return;
   for (let i = 0; i < S.pages.length; i++) {
-    const p = S.pages[i], info = await pageInfo(p);
-    if (tok !== S.tok) return;
+    const p = S.pages[i], info = infos[i];
     p._pg = info.pg; p._vp = info.vp; p._rot = info.rot; p._items = null; p._fitems = null;
     shells.push(shell(i));
   }
@@ -1109,7 +1129,7 @@ async function paintPage(sheet) {
   const c = sheet.querySelector('canvas');
   c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
   try {
-    await p._pg.render({ canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: vp,
+    await p._pg.render({ canvasContext: c.getContext('2d'), viewport: vp,
                          annotationMode: pdfjsLib.AnnotationMode.ENABLE }).promise;
   } catch (e) { console.warn('render failed', e); }
 }
@@ -1738,7 +1758,7 @@ async function blankSource(w, h) {
   const key = Math.round(w) + 'x' + Math.round(h);
   const have = S.sources.findIndex(s => s.blank === key); if (have >= 0) return have;
   const d = await PDFDocument.create(); d.addPage([w, h]);
-  const bytes = await d.save(), pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+  const bytes = await d.save(), pdf = await openPdf(bytes.slice()).promise;
   return S.sources.push({ name: 'blank page', blank: key, bytes, pdf, fields: {}, values: {}, dirty: new Set(), hasFields: false, encrypted: false }) - 1;
 }
 
@@ -2119,27 +2139,51 @@ async function extractPages(list, ask = true) {
   await writePdf(`${baseName()}-pages-${rangesText(pick).replace(/\s/g, '')}.pdf`, () => buildPdf(pick));
 }
 
-// Print exactly what Save would produce, rendered to images so every browser prints it the same way.
-async function printDoc() {
+// Print exactly what Save would produce. Each page becomes a picture sized to fit the paper,
+// so every printer gets the same result. The pictures are kept until the next change, so printing again is instant.
+const PRINT = { key: '', urls: [], landscape: false, busy: false };
+const printKey = only => snap() + '|' + S.sources.length + '|' + JSON.stringify(S.sources.map(s => s.values)) + '|' + (only ? only.join(',') : 'all');
+// only: page indexes to print (from the right-click menus); anything else prints the whole document.
+async function printDoc(only) {
   if (!S.pages.length) { status('Open a PDF first.', true); return; }
+  only = Array.isArray(only) && only.length ? [...only].sort((a, b) => a - b) : null;
+  if (PRINT.busy) return;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  status('Preparing to print…');
+  PRINT.busy = true;
   try {
-    const { bytes } = await buildPdf(), pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise, area = $('#printArea');
-    area.replaceChildren();
-    for (let n = 1; n <= pdf.numPages; n++) {
-      const pg = await pdf.getPage(n), vp = pg.getViewport({ scale: 2 }), c = document.createElement('canvas');
-      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-      area.append(c);
-      status(`Preparing to print… page ${n} of ${pdf.numPages}`);
+    const key = printKey(only);
+    if (key !== PRINT.key || !PRINT.urls.length) {
+      status('Preparing to print…');
+      const { bytes } = await buildPdf(only), pdf = await openPdf(bytes).promise;
+      const urls = new Array(pdf.numPages); let done = 0, land = 0;
+      const one = async n => {
+        const pg = await pdf.getPage(n), vp = pg.getViewport({ scale: 150 / 72 }), c = document.createElement('canvas');
+        c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+        if (vp.width > vp.height) land++;
+        urls[n - 1] = URL.createObjectURL(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)));
+        c.width = c.height = 0; pg.cleanup();
+        status(`Preparing to print… ${++done} of ${pdf.numPages}`);
+      };
+      for (let n = 1; n <= pdf.numPages; n += 3)   // three pages at a time
+        await Promise.all([n, n + 1, n + 2].filter(k => k <= pdf.numPages).map(one));
+      await pdf.destroy();
+      PRINT.urls.forEach(u => URL.revokeObjectURL(u));
+      PRINT.urls = urls; PRINT.key = key; PRINT.landscape = land * 2 > pdf.numPages;
     }
-    await new Promise(r => setTimeout(r, 50));
+    const area = $('#printArea');
+    area.replaceChildren(...PRINT.urls.map(u => { const d = document.createElement('div'); d.className = 'pp'; const im = new Image(); im.src = u; d.append(im); return d; }));
+    $('#printPageSize').textContent = `@media print { @page { size: ${PRINT.landscape ? 'landscape' : 'portrait'}; margin: 0; } }`;
+    await Promise.all([...area.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
+    status('Opening the print dialog…');
     window.print();
-    area.replaceChildren();
-    status('Sent to the print dialog.');
+    status('Ready.');
   } catch (e) { console.error(e); status('Could not print: ' + (e.message || e), true); }
+  finally { PRINT.busy = false; }
 }
+// The print preview redraws the page whenever a setting changes, so the pictures stay until printing is over.
+window.addEventListener('afterprint', () => setTimeout(() => $('#printArea').replaceChildren(), 500));
 
 /* ---------- images and signature ---------- */
 
@@ -2661,6 +2705,7 @@ function pageMenu(x, y) {
     { label: 'Duplicate' + s, icon: 'i-copy', act: () => pagesOp('dup') },
     { label: 'Insert blank page after', icon: 'i-blank', act: () => pagesOp('blank') },
     { label: 'Save' + s + ' as new PDF…', icon: 'i-extract', act: () => pagesOp('extract') },
+    { label: 'Print' + (n > 1 ? s : ' this page') + '…', icon: 'i-print', act: () => printDoc(targets()) },
     '-',
     { label: 'Delete' + s, icon: 'i-trash', danger: true, act: () => pagesOp('del') },
   ], x, y);
@@ -2689,6 +2734,7 @@ function ovMenu(e, i, ov) {
     { label: 'Rotate page right', icon: 'i-rot-r', act: () => pagesOp('rotr', [i]) },
     { label: 'Duplicate page', icon: 'i-copy', act: () => pagesOp('dup', [i]) },
     { label: 'Insert blank page after', icon: 'i-blank', act: () => pagesOp('blank', [i]) },
+    { label: 'Print this page…', icon: 'i-print', act: () => printDoc([i]) },
     '-',
     { label: 'Delete page', icon: 'i-trash', danger: true, act: () => pagesOp('del', [i]) },
   ], e.clientX, e.clientY);
@@ -2961,10 +3007,10 @@ async function readRecovery() {
 async function restoreRecovery({ meta, srcs }) {
   S.restoring = true;
   try {
-    S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.picked.clear(); thumbCache.clear();
+    freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.picked.clear(); thumbCache.clear();
     for (let i = 0; i < srcs.length; i++) {
       const r = srcs[i], bytes = new Uint8Array(r.bytes);
-      const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const pdf = await openPdf(bytes.slice()).promise;
       const src = { name: r.name, bytes, pdf, fields: {}, values: {}, dirty: new Set(), hasFields: false, encrypted: false };
       if (r.blank) src.blank = r.blank;
       await readFields(src);
@@ -3009,7 +3055,7 @@ $('#hAllTools').onclick = () => openTools();
 
 async function closeDoc() {
   if (!await confirmLeave()) return;
-  S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = '';
+  freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = '';
   S.picked.clear(); thumbCache.clear(); F.hits = []; F.q = ''; $('#findQ').value = '';
   $('#panel').hidden = true; $('#bFind').classList.remove('active'); closeOrg();
   setTool('select'); renderAll(); status('Ready.');
@@ -3325,7 +3371,7 @@ $('#ixOk').onclick = () => {
   $('#ixRange').style.borderColor = ''; $('#imgDlg').close();
   const jpg = $('#ixFmt').value === 'jpg', mime = jpg ? 'image/jpeg' : 'image/png', dpi = +$('#ixDpi').value;
   let built = null;   // the edited PDF, built once on first use
-  const doc = () => built || (built = buildPdf(list).then(r => pdfjsLib.getDocument({ data: r.bytes.slice() }).promise));
+  const doc = () => built || (built = buildPdf(list).then(r => openPdf(r.bytes.slice()).promise));
   saveMany(list.map((pos, k) => ({ name: `${baseName()}-page-${pos + 1}.${jpg ? 'jpg' : 'png'}`, mime, make: async () => {
     const pg = await (await doc()).getPage(k + 1), vp = pg.getViewport({ scale: dpi / 72 }), c = document.createElement('canvas');
     c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
@@ -3391,7 +3437,7 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     S.sources[0].values.agree = true; S.sources[0].dirty.add('agree');
 
     const check = async (label, bytes, wantForm) => {
-      const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const pdf = await openPdf(bytes.slice()).promise;
       ok(label + ': page count', pdf.numPages === S.pages.length, String(pdf.numPages));
       for (const e of exp) {
         const pi = e.pi;
@@ -3429,7 +3475,7 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     // Rotate page 1 in the editor and make sure edits rotate with it and still save.
     await pageOp('rot', 0);
     const r3 = await buildPdf();
-    const pdf3 = await pdfjsLib.getDocument({ data: r3.bytes.slice() }).promise;
+    const pdf3 = await openPdf(r3.bytes.slice()).promise;
     ok('rotate: page rotation saved', (await pdf3.getPage(1)).rotate === 90);
     await undo();
     ok('undo restores rotation', S.pages[0].rot === 0);
@@ -3443,7 +3489,7 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     rotatePage(S.pages[0], false);
     S.pages[0]._vp = vp0;
     const round = (s) => s.replace(/-?\d+\.\d+/g, n => (+n).toFixed(3));
-    ok('rotate left: saved as 270°', (await (await pdfjsLib.getDocument({ data: leftBytes.slice() }).promise).getPage(1)).rotate === 270);
+    ok('rotate left: saved as 270°', (await (await openPdf(leftBytes.slice()).promise).getPage(1)).rotate === 270);
     ok('rotate left+right: edits back in place', round(JSON.stringify(S.pages[0].annots)) === round(before) && S.pages[0].rot === 0);
 
     // New item types: shapes, markup, stamp, italic text and a PDF comment.
@@ -3461,7 +3507,7 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     S.pages[1].annots.push({ id: nid(), type: 'stamp', x: 300, y: 400, w: stampWidth('DRAFT', 26), h: 26, text: 'DRAFT', color: '#1d4ed8' });
     for (let i = 0; i < S.pages.length; i++) renderOverlay(i);
     const r4 = await buildPdf();
-    const pdf4 = await pdfjsLib.getDocument({ data: r4.bytes.slice() }).promise, pg4 = await pdf4.getPage(1);
+    const pdf4 = await openPdf(r4.bytes.slice()).promise, pg4 = await pdf4.getPage(1);
     const t4 = (await pg4.getTextContent()).items.map(t => t.str).join('|');
     ok('stamp text saved', t4.includes('APPROVED'));
     ok('italic text saved', t4.includes('Italic words'));
@@ -3473,14 +3519,14 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     // Page tools: duplicate, blank, extract, move, find.
     await pagesOp('dup', [0]);
     ok('duplicate page', S.pages.length === 3);
-    const rd = await buildPdf(), pdfd = await pdfjsLib.getDocument({ data: rd.bytes.slice() }).promise;
+    const rd = await buildPdf(), pdfd = await openPdf(rd.bytes.slice()).promise;
     const td = async n => (await (await pdfd.getPage(n)).getTextContent()).items.map(t => t.str).join('|');
     ok('duplicate saves as its own page', pdfd.numPages === 3 && (await td(1)).includes('APPROVED') && (await td(2)).includes('APPROVED'));
     await undo();
     ok('undo removes duplicate', S.pages.length === 2);
     await pagesOp('blank', [0]);
     ok('blank page inserted', S.pages.length === 3 && !!S.sources[S.pages[1].src].blank);
-    ok('blank page saves', (await pdfjsLib.getDocument({ data: (await buildPdf()).bytes.slice() }).promise).numPages === 3);
+    ok('blank page saves', (await openPdf((await buildPdf()).bytes.slice()).promise).numPages === 3);
     await undo();
     ok('undo removes blank page', S.pages.length === 2);
     const rx = await buildPdf([1]);
@@ -3508,7 +3554,7 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     S.pages[0].annots.push({ id: nid(), type: 'watermark', text: 'SAMPLE', size: 60, color: '#dc2626', opacity: 0.2, angle: 45, w: 200, h: 60, x: 200, y: 360 });
     applyCrop([1], { t: 20, r: 20, b: 20, l: 20 });
     const rw = await buildPdf(null, { scrub: true });
-    const pdfw = await pdfjsLib.getDocument({ data: rw.bytes.slice() }).promise;
+    const pdfw = await openPdf(rw.bytes.slice()).promise;
     ok('watermark saved', (await (await pdfw.getPage(1)).getTextContent()).items.some(t => t.str === 'SAMPLE'));
     const lw = await PDFDocument.load(rw.bytes, { updateMetadata: false }), cb = lw.getPage(1).getCropBox();
     ok('crop box saved', Math.abs(cb.width - 572) < 0.1 && Math.abs(cb.height - 752) < 0.1, `${cb.width}x${cb.height}`);
@@ -3523,7 +3569,7 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     await runFind('Rotated page');
     const rh = F.hits[0]; S.pages[1].annots.push({ id: nid(), type: 'redact', x: rh.x - 2, y: rh.y - 2, w: rh.w + 4, h: rh.h + 4 });
     await runFind('');
-    const rr = await buildPdf(), pdfr = await pdfjsLib.getDocument({ data: rr.bytes.slice() }).promise;
+    const rr = await buildPdf(), pdfr = await openPdf(rr.bytes.slice()).promise;
     const tr = async n => (await (await pdfr.getPage(n)).getTextContent()).items.map(t => t.str).join('|');
     const t1r = await tr(1), t2r = await tr(2), pr1 = await pdfr.getPage(1), pr2 = await pdfr.getPage(2);
     ok('redacted text removed', !t1r.includes('Original line') && !t2r.includes('Rotated page'), t1r.slice(0, 80) + ' / ' + t2r.slice(0, 80));
@@ -3561,6 +3607,21 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     ok("unsaved: don't save continues", (await confirmLeave()) === true);
     setTimeout(() => $('#usSave').click(), 50); setTimeout(() => $('#saveDlg').close(), 150);
     ok('unsaved: save dialog cancelled keeps document', (await confirmLeave()) === false);
+
+    // pdf.js runs in a background worker, not on the page's own thread.
+    const wt = openPdf((await buildPdf([0])).bytes); await wt.promise;
+    ok('pdf.js uses a background worker', PDFW ? PDFW._port instanceof Worker : !!(wt._worker && wt._worker._webWorker)); await wt.destroy();
+    // Printing: one page from the right-click menu, then everything; an unchanged document reuses the pictures.
+    const realPrint = window.print; let printed = 0; window.print = () => { printed++; };
+    try {
+      await printDoc([1]);
+      const imgs1 = [...document.querySelectorAll('#printArea img')];
+      ok('print one page ' + $('#status').textContent, printed === 1 && imgs1.length === 1 && imgs1[0].naturalWidth > 500, `${imgs1.length} ${imgs1[0] && imgs1[0].naturalWidth}`);
+      await printDoc();
+      ok('print all pages', document.querySelectorAll('#printArea img').length === S.pages.length);
+      const t0 = performance.now(); await printDoc();
+      ok('print again reuses pictures', printed === 3 && performance.now() - t0 < 400, Math.round(performance.now() - t0) + 'ms');
+    } finally { window.print = realPrint; $('#printArea').replaceChildren(); }
 
     // Show the saved result in the editor so a screenshot proves what the output looks like.
     S.dirty = false;

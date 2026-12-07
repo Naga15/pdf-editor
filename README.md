@@ -40,7 +40,7 @@ It builds **PDF Editor.app** in your Applications folder (`~/Applications`). To 
 ## How to use it
 
 1. The start screen has **Open PDF**, **Combine several PDFs**, shortcuts straight to a task (edit text, sign, merge, annotate, pictures to PDF) and your **Recent files**. You can also drag a PDF onto the window.
-2. The left panel shows every page. Click a thumbnail to jump to it, drag thumbnails to reorder pages, Ctrl+click or Shift+click to pick several, and right-click for page actions. **Organize** opens a big grid of the pages for reordering, rotating, duplicating, extracting and deleting, with each merged file shown in its own colour.
+2. The left panel shows every page. Click a thumbnail to jump to it, drag thumbnails to reorder pages, Ctrl+click or Shift+click to pick several, and right-click for page actions, including **Print this page**. **Organize** opens a big grid of the pages for reordering, rotating, duplicating, extracting and deleting, with each merged file shown in its own colour.
 3. Pick a tool from the second row. The bar underneath shows that tool's settings:
    - **Select**: click anything you added to move it, resize it from the corner, or right-click it to duplicate, copy, delete or change its stacking order.
    - **Edit text**: click existing text to change it.

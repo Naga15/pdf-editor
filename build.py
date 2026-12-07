@@ -10,7 +10,13 @@ def inline(match):
     return "<script>\n" + js + "\n</script>"
 
 out, n = re.subn(r'<script src="(vendor/[^"]+)"></script>', inline, html)
-assert n == 3, f"expected 3 vendor scripts, found {n}"
+assert n == 2, f"expected 2 vendor scripts, found {n}"
+
+# pdf.js's worker goes in as text the page does not run; the editor starts it as a background worker.
+def worker(match):
+    return inline(match).replace("<script>", match.group(0).split("data-src")[0].rstrip() + ">", 1)
+out, n = re.subn(r'<script type="text/plain" id="pdfWorkerSrc" data-src="(vendor/[^"]+)"></script>', worker, out)
+assert n == 1, "pdf.js worker tag not found"
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 target = dist / "PDF-Editor.html"

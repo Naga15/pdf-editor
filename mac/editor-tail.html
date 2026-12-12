@@ -61,6 +61,7 @@
   <g id="i-calendar" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g>
   <g id="i-x2pdf" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="11" height="9" rx="1.5"/><path d="m4.5 13 2.5-2.5 2 2 1.5-1.5 1.5 1.5"/><path d="M15 9h3l3 3v8a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3"/></g>
   <g id="i-pdf2x" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h6l3 3v6"/><path d="M5 3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h4"/><rect x="11" y="12" width="10" height="9" rx="1.5"/><path d="m12.8 19 2.2-2.2 1.8 1.8 1.4-1.4 1.6 1.6"/></g>
+  <g id="i-help" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></g>
   <g id="i-chat" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></g>
 </defs></svg>
 
@@ -2489,6 +2490,7 @@ $('#bMore').onclick = e => {
     { label: 'Print', icon: 'i-print', kbd: 'Ctrl+P', disabled: no, act: printDoc },
     '-',
     { label: 'Keyboard shortcuts', icon: 'i-help', kbd: '?', act: () => $('#keysDlg').showModal() },
+    { label: 'Warn before closing with unsaved changes', icon: warnOnClose() ? 'i-check' : null, act: () => setWarnOnClose(!warnOnClose()) },
     { label: 'Close document', icon: 'i-close', disabled: no, act: closeDoc },
   ], r.right - 290, r.bottom + 6);
 };
@@ -2613,7 +2615,18 @@ window.addEventListener('drop', async e => {
   const img = files.find(f => /^image\//.test(f.type));
   if (img) armImage(await readDataUrl(img));
 });
-window.addEventListener('beforeunload', e => { if (S.dirty && S.pages.length) { e.preventDefault(); e.returnValue = ''; } });
+// The browser's own "Leave?" warning can be switched off in the ⋯ menu; unsaved work is still kept for Restore.
+const warnOnClose = () => { try { return localStorage.getItem('pdfEditorWarnClose') !== '0'; } catch (e) { return true; } };
+function setWarnOnClose(on) {
+  try { localStorage.setItem('pdfEditorWarnClose', on ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+  status(on ? 'Closing the window with unsaved changes will ask first.'
+            : 'Closing the window will no longer ask. Unsaved work is kept, and the start screen offers to restore it next time.');
+}
+window.addEventListener('beforeunload', e => {
+  if (!S.dirty || !S.pages.length) return;
+  if (warnOnClose()) { e.preventDefault(); e.returnValue = ''; return; }
+  clearTimeout(recoveryTimer); writeRecovery().catch(() => {});   // closing without asking: store the latest changes now
+});
 
 /* ---------- opening with the file picker, recent files ---------- */
 
@@ -2702,7 +2715,7 @@ let recoveryTimer = 0, recoveryKept = new WeakSet(), recoveryQueue = Promise.res
 function scheduleRecovery() {
   if (NO_RECOVERY) return;
   clearTimeout(recoveryTimer);
-  if (S.dirty && S.pages.length) recoveryTimer = setTimeout(() => { recoveryQueue = recoveryQueue.then(writeRecovery).catch(() => {}); }, 1200);
+  if (S.dirty && S.pages.length) recoveryTimer = setTimeout(() => { recoveryQueue = recoveryQueue.then(writeRecovery).catch(() => {}); }, 600);
   else if (!S.restoring) recoveryQueue = recoveryQueue.then(clearRecovery).catch(() => {});
 }
 function recoveryMeta() {
@@ -3344,6 +3357,11 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     setTimeout(() => $('#usSave').click(), 50); setTimeout(() => $('#saveDlg').close(), 150);
     ok('unsaved: save dialog cancelled keeps document', (await confirmLeave()) === false);
 
+    // The close warning can be switched off and back on.
+    const keepWarn = localStorage.getItem('pdfEditorWarnClose');
+    setWarnOnClose(false); const offOk = !warnOnClose(); setWarnOnClose(true);
+    ok('close warning switch', offOk && warnOnClose());
+    if (keepWarn == null) localStorage.removeItem('pdfEditorWarnClose'); else localStorage.setItem('pdfEditorWarnClose', keepWarn);
     // Thumbnails show what was added to their page.
     renderOverlay(0); flushThumbMarks();
     ok('thumbnail shows added items', document.querySelectorAll('#thumbs .th[data-i="0"] .thov .an').length === S.pages[0].annots.length && S.pages[0].annots.length > 0,

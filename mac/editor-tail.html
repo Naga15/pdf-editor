@@ -527,7 +527,7 @@ const FONTKEY = { Helvetica: ['Helvetica', 'HelveticaBold', 'HelveticaOblique', 
                   Courier: ['Courier', 'CourierBold', 'CourierOblique', 'CourierBoldOblique'] };
 const fontKey = a => FONTKEY[a.font][(a.bold ? 1 : 0) + (a.italic ? 2 : 0)];
 const HINTS = {
-  select: 'Click an item to select it. Drag to move it, press Delete to remove it.',
+  select: 'Click an item to select it, drag to move it. Drag across text to select and copy it.',
   edit: 'Click any existing text on the page to change it.',
   text: 'Click where you want to type.',
   whiteout: 'Drag a box over anything you want to cover. It only covers: to remove content for good, use Redact.',
@@ -569,7 +569,17 @@ const S = {
 let idSeq = 1;
 const nid = () => 'a' + (idSeq++) + Math.random().toString(36).slice(2, 6);
 const F = { q: '', hits: [], cur: -1, tok: 0 };   // find-in-document state
+// On a Mac the shortcuts use Cmd; show ⌘ wherever the app names a Ctrl shortcut.
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const K = str => IS_MAC ? String(str).replace(/Ctrl\+/g, '⌘').replace(/\bCtrl\b/g, '⌘') : str;
+function macLabels(root) {
+  if (!IS_MAC) return;
+  root.querySelectorAll('[title*="Ctrl"]').forEach(el => { el.title = K(el.title); });
+  root.querySelectorAll('kbd').forEach(el => { if (el.textContent === 'Ctrl') el.textContent = '⌘'; });
+  root.querySelectorAll('.orgmeta span').forEach(el => { if (el.textContent.includes('Ctrl')) el.textContent = K(el.textContent); });
+}
 function status(msg, warn) {
+  msg = K(msg);
   const el = $('#status'); el.textContent = msg; el.title = msg; el.classList.toggle('warn', !!warn);
   if (!S.pages.length) $('#homeMsg').textContent = warn ? msg : '';
 }
@@ -679,6 +689,7 @@ function unpaintPage(sheet) {
 
 async function renderAll() {
   const sc = $('#scroller'), host = $('#pages'), st = sc.scrollTop, tok = ++S.tok;
+  TSEL.i = -1; TSEL.boxes = []; TSEL.text = '';
   io.disconnect(); farIo.disconnect();
   // Keep the pictures already on screen as stand-ins, so zooming or undoing never flashes white.
   const before = new Map();
@@ -720,7 +731,7 @@ function renderThumbs() {
   const els = S.pages.map((p, i) => {
     const k = Math.min(124 / p._vp.width, 160 / p._vp.height);
     const th = document.createElement('div'); th.className = 'th' + (S.picked.has(i) ? ' picked' : ''); th.dataset.i = i; th.draggable = true;
-    th.title = `Page ${i + 1}. Click to go there, Ctrl+click to select several, drag to reorder, right-click for page actions.`;
+    th.title = K(`Page ${i + 1}. Click to go there, Ctrl+click to select several, drag to reorder, right-click for page actions.`);
     const c = document.createElement('canvas'); c.style.width = p._vp.width * k + 'px'; c.style.height = p._vp.height * k + 'px';
     const n = document.createElement('span'); n.textContent = i + 1;
     const wrap = document.createElement('div'); wrap.className = 'thw'; wrap.append(c);
@@ -887,6 +898,7 @@ function renderOverlay(i) {
     kids.push(d);
   }
   ov.replaceChildren(...kids);
+  if (TSEL.i === i) drawTextSel(i);
 }
 
 function fieldEl(f, src, p) {
@@ -1189,6 +1201,7 @@ function showProps() {
 
 function setTool(t) {
   S.tool = t; document.body.dataset.tool = t;
+  if (t !== 'select') clearTextSel();
   document.querySelectorAll('#tools [data-tool]').forEach(b => b.classList.toggle('active', (b.dataset.family || b.dataset.tool).split(' ').includes(t)));
   if (t !== 'image') S.pendingImg = null;
   if (t !== 'select') select(null);
@@ -1203,7 +1216,7 @@ function basePt(e, ov) { const r = ov.getBoundingClientRect(); return { x: (e.cl
 function ovDown(e, i, ov) {
   if (e.button !== 0 || e.target.closest('.an,.ff')) return;
   const p = S.pages[i], t = S.tool, z = () => S.zoom;
-  if (t === 'select') { select(null); return; }
+  if (t === 'select') { select(null); clearTextSel(); startTextSel(e, i, ov); return; }
   if (t === 'whiteout' || t === 'redact' || t === 'highlight' || t === 'underline' || t === 'strike') {
     e.preventDefault();
     const s = basePt(e, ov), live = document.createElement('div'); live.className = 'live ' + (t === 'whiteout' || t === 'redact' ? t : 'highlight'); ov.append(live);
@@ -1363,7 +1376,7 @@ async function snapToText(i, s, q) {
     for (const it of L.items) if (x >= it.x && x <= it.x + it.w) { const cw = it.w / it.str.length; return it.x + Math.round((x - it.x) / cw) * cw; }
     return x;
   };
-  const out = [];
+  const out = [], text = [];
   lines.forEach((L, k) => {
     const lo = Math.min(...L.items.map(it => it.x)), hi = Math.max(...L.items.map(it => it.x + it.w));
     let x0 = single ? Math.min(s.x, q.x) : k === 0 ? first.x : lo;
@@ -1372,8 +1385,86 @@ async function snapToText(i, s, q) {
     if (x1 - x0 < 1) return;
     const t0 = Math.min(...L.items.map(it => it.top)), t1 = Math.max(...L.items.map(it => it.top + it.h));
     out.push({ x: x0, y: t0, w: x1 - x0, h: t1 - t0 });
+    // the characters inside [x0, x1], with a space where the PDF leaves a gap between pieces of text
+    let line = '', end = null;
+    for (const it of [...L.items].sort((a, b) => a.x - b.x)) {
+      const n = it.str.length, cw = it.w / n || 1;
+      const a = Math.max(0, Math.min(n, Math.round((x0 - it.x) / cw))), b = Math.max(0, Math.min(n, Math.round((x1 - it.x) / cw)));
+      if (b <= a) continue;
+      if (end !== null && it.x - end > it.fh * 0.15 && !/\s$/.test(line)) line += ' ';
+      line += it.str.slice(a, b); end = it.x + it.w;
+    }
+    text.push(line.replace(/\s+$/, ''));
   });
+  out.text = text.join('\n');
   return out;
+}
+
+/* ---------- selecting and copying text (Select tool) ---------- */
+const TSEL = { i: -1, boxes: [], text: '' };
+function drawTextSel(i) {
+  const ov = S.ovs[i]; if (!ov) return;
+  ov.querySelectorAll('.tsel').forEach(el => el.remove());
+  if (TSEL.i !== i) return;
+  for (const b of TSEL.boxes) {
+    const d = document.createElement('div'); d.className = 'tsel';
+    Object.assign(d.style, { left: b.x * S.zoom + 'px', top: b.y * S.zoom + 'px', width: b.w * S.zoom + 'px', height: b.h * S.zoom + 'px' });
+    ov.append(d);
+  }
+}
+function clearTextSel() {
+  if (TSEL.i < 0) return;
+  const i = TSEL.i; TSEL.i = -1; TSEL.boxes = []; TSEL.text = ''; drawTextSel(i);
+}
+function setTextSel(i, boxes) {
+  const old = TSEL.i; TSEL.i = boxes.length ? i : -1; TSEL.boxes = boxes; TSEL.text = boxes.text || '';
+  if (old >= 0 && old !== i) drawTextSel(old);
+  drawTextSel(i);
+}
+function startTextSel(e, i, ov) {
+  const s = basePt(e, ov); let tok = 0, moved = false;
+  const mv = async ev => {
+    const q = basePt(ev, ov);
+    if (!moved && Math.hypot(q.x - s.x, q.y - s.y) < 3) return;
+    moved = true; ev.preventDefault();
+    const my = ++tok, boxes = await snapToText(i, s, q);
+    if (my === tok) setTextSel(i, boxes);
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+    if (moved && TSEL.text) status(`${TSEL.text.length} characters selected. ${K('Ctrl+C')} copies them; right-click to highlight them.`);
+  };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+}
+async function selectPageText(i) {
+  const p = S.pages[i]; if (!p || !p._vp) return;
+  const boxes = await snapToText(i, { x: -1, y: -1 }, { x: p._vp.width + 1, y: p._vp.height + 1 });
+  setTextSel(i, boxes);
+  status(boxes.length ? `All the text on page ${i + 1} is selected. ${K('Ctrl+C')} copies it.` : `Page ${i + 1} has no text to select. Scanned pages are pictures.`, !boxes.length);
+}
+async function copyText(text) {
+  if (!text) return false;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {   // older browsers, or a page the clipboard API does not trust
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* not allowed */ }
+    ta.remove();
+    if (!ok) { status('Could not copy. Your browser blocked access to the clipboard.', true); return false; }
+  }
+  status(`Copied ${text.length} characters.`);
+  return true;
+}
+// Turn the selected words into highlight, underline or strike-through marks.
+function markTextSel(type) {
+  const i = TSEL.i, p = S.pages[i]; if (i < 0 || !p) return;
+  pushHistory();
+  for (const b of TSEL.boxes) {
+    const a = { id: nid(), type, x: b.x, y: b.y, w: b.w, h: b.h, color: type === 'highlight' ? S.props.hl : S.props.mark };
+    if (type === 'highlight') a.opacity = S.props.hlOp / 100;
+    p.annots.push(a);
+  }
+  clearTextSel(); renderOverlay(i);
 }
 
 function focusText(id, selectAll) {
@@ -2417,7 +2508,7 @@ function showMenu(items, x, y) {
     if (it === '-') { m.append(document.createElement('hr')); continue; }
     if (!it) continue;
     const b = document.createElement('button'); b.type = 'button'; if (it.danger) b.className = 'danger';
-    b.innerHTML = (it.icon ? ICON(it.icon) : '<svg></svg>') + `<span></span>` + (it.kbd ? `<span class="kbd">${it.kbd}</span>` : '');
+    b.innerHTML = (it.icon ? ICON(it.icon) : '<svg></svg>') + `<span></span>` + (it.kbd ? `<span class="kbd">${K(it.kbd)}</span>` : '');
     b.children[1].textContent = it.label; b.disabled = !!it.disabled;
     b.onclick = () => { hideMenu(); it.act(); };
     m.append(b);
@@ -2459,8 +2550,22 @@ function ovMenu(e, i, ov) {
   if (e.target.closest('.ff,.notepop,.txt')) return;
   e.preventDefault();
   const pt = basePt(e, ov);
+  const onSel = TSEL.i === i && TSEL.boxes.some(b => pt.x >= b.x - 2 && pt.x <= b.x + b.w + 2 && pt.y >= b.y - 2 && pt.y <= b.y + b.h + 2);
+  if (onSel) {
+    showMenu([
+      { label: 'Copy text', icon: 'i-copy', kbd: 'Ctrl+C', act: () => copyText(TSEL.text) },
+      '-',
+      { label: 'Highlight', icon: 'i-highlight', act: () => markTextSel('highlight') },
+      { label: 'Underline', icon: 'i-underline', act: () => markTextSel('underline') },
+      { label: 'Strike through', icon: 'i-strike', act: () => markTextSel('strike') },
+      '-',
+      { label: 'Search for this', icon: 'i-search', act: () => { const q = TSEL.text.split('\n')[0].slice(0, 80); openFind(); $('#findQ').value = q; runFind(q); } },
+    ], e.clientX, e.clientY);
+    return;
+  }
   showMenu([
     S.clip ? { label: 'Paste here', icon: 'i-paste', kbd: 'Ctrl+V', act: () => pasteAnnot(i, pt) } : null,
+    { label: 'Select all text on this page', icon: 'i-select', kbd: 'Ctrl+A', act: () => { setTool('select'); selectPageText(i); } },
     { label: 'Add text here', icon: 'i-addtext', act: () => { setTool('text'); ovClick({ target: ov, clientX: e.clientX, clientY: e.clientY }, i, ov); } },
     { label: 'Add note here', icon: 'i-note', act: () => { setTool('note'); ovClick({ target: ov, clientX: e.clientX, clientY: e.clientY }, i, ov); } },
     '-',
@@ -2570,11 +2675,13 @@ window.addEventListener('keydown', e => {
   if (mod && k === '0') { e.preventDefault(); fitZoom('width'); return; }
   if (mod && !typing && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return; }
   if (mod && k === 'z' && !typing) { e.preventDefault(); undo(); return; }
+  if (mod && !typing && k === 'c' && TSEL.text && !S.sel) { e.preventDefault(); copyText(TSEL.text); return; }
+  if (mod && !typing && k === 'a') { e.preventDefault(); setTool('select'); selectPageText(currentPage()); return; }
   if (mod && !typing && k === 'c' && S.sel && !String(window.getSelection())) { if (copyAnnot()) e.preventDefault(); return; }
   if (mod && !typing && k === 'v' && S.clip) { e.preventDefault(); pasteAnnot(); return; }
   if (mod && !typing && k === 'd' && S.sel) { e.preventDefault(); duplicateAnnot(); return; }
   if (e.key === 'Escape') {
-    hideMenu();
+    hideMenu(); clearTextSel();
     if (!$('#panel').hidden && !typing) { closePanel(); return; }
     if (el && el.blur) el.blur(); select(null); S.picked.clear(); markPicked(); setTool('select'); return;
   }
@@ -3132,6 +3239,8 @@ $('#ixOk').onclick = () => {
 
 updateUi();
 
+macLabels(document);
+
 // When launched by the Windows "Open with" helper, the PDF arrives embedded in the page.
 if (!window.__PDF_PRELOAD) offerRecovery();
 if (window.__PDF_PRELOAD) (async () => {
@@ -3356,6 +3465,16 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     ok("unsaved: don't save continues", (await confirmLeave()) === true);
     setTimeout(() => $('#usSave').click(), 50); setTimeout(() => $('#saveDlg').close(), 150);
     ok('unsaved: save dialog cancelled keeps document', (await confirmLeave()) === false);
+
+    // Selecting text: whole page, part of a line, and turning a selection into highlights.
+    await selectPageText(0);
+    const tItems = await textItems(S.pages[0]), tIt = tItems.find(t => /^\S{4}/.test(t.str));
+    ok('select all text on a page', TSEL.i === 0 && !!tIt && TSEL.text.includes(tIt.str) && TSEL.boxes.length >= 1, JSON.stringify(TSEL.text.slice(0, 80)));
+    { const part = await snapToText(0, { x: tIt.x - 2, y: tIt.top + tIt.h / 2 }, { x: tIt.x + tIt.w * (3 / tIt.str.length), y: tIt.top + tIt.h / 2 });
+      ok('select part of a line', part.text === tIt.str.slice(0, 3), JSON.stringify(part.text) + ' of ' + JSON.stringify(tIt.str)); }
+    { const nA = S.pages[0].annots.length, nB = TSEL.boxes.length; markTextSel('highlight');
+      ok('highlight the selected text', S.pages[0].annots.length === nA + nB && TSEL.i === -1); await undo(); }
+    ok('Mac shortcut labels', K('Ctrl+C') === (IS_MAC ? '⌘C' : 'Ctrl+C'));
 
     // The close warning can be switched off and back on.
     const keepWarn = localStorage.getItem('pdfEditorWarnClose');

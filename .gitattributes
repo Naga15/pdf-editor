@@ -1,3 +1,3 @@
-*.sh text eol=lf
 *.applescript text eol=lf
+*.sh text eol=lf
 mac/*.html text eol=lf

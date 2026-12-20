@@ -37,12 +37,22 @@ bash mac/install-mac.sh
 
 It builds **PDF Editor.app** in your Applications folder (`~/Applications`). To make it the default for PDFs: right-click any PDF, choose **Get Info**, set **Open with** to **PDF Editor**, then click **Change All**. Google Chrome or Microsoft Edge is recommended; Safari works but saves edited files to Downloads. To remove it, drag `~/Applications/PDF Editor.app` to the Trash.
 
+## Linux app install (optional)
+
+To add it to your applications menu and to "Open With" for PDFs, open a terminal in the unzipped folder and run once (no root needed):
+
+```
+bash linux/install-linux.sh
+```
+
+To make it the default for PDFs: `xdg-mime default local-pdf-editor.desktop application/pdf`. It opens in Google Chrome, Chromium, Edge or Brave if one is installed (including Snap and Flatpak versions), otherwise in your default browser; Firefox works but saves edited files to Downloads. To remove it, run `bash linux/uninstall-linux.sh`.
+
 ## How to use it
 
 1. The start screen has **Open PDF**, **Combine several PDFs**, shortcuts straight to a task (edit text, sign, merge, annotate, pictures to PDF) and your **Recent files**. You can also drag a PDF onto the window.
 2. The left panel shows every page, including what you have added to it. Click a thumbnail to jump to it, drag thumbnails to reorder pages, Ctrl+click or Shift+click to pick several, and right-click for page actions, including **Print this page**. **Organize** opens a big grid of the pages for reordering, rotating, duplicating, extracting and deleting, with each merged file shown in its own colour.
 3. Pick a tool from the second row. The bar underneath shows that tool's settings:
-   - **Select**: click anything you added to move it, resize it from the corner, or right-click it to duplicate, copy, delete or change its stacking order.
+   - **Select**: click anything you added to move it, resize it from the corner, or right-click it to duplicate, copy, delete or change its stacking order. Drag across the page's own text to select it: Ctrl+C copies it, and right-clicking the selection can highlight, underline or strike it through. Ctrl+A selects all the text on the page.
    - **Edit text**: click existing text to change it.
    - **Add text**: click anywhere and type. Choose the font, size, bold, italic and colour in the bar underneath.
    - **Whiteout**: drag a box to cover something with the paper colour. It only covers; see **Redact** below.
@@ -81,7 +91,8 @@ Shortcuts:
 | Ctrl+S / Ctrl+P / Ctrl+O | Save / Print / Open |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+F | Search panel |
-| Ctrl+C, Ctrl+V, Ctrl+D | Copy, paste, duplicate the selected item |
+| Ctrl+C, Ctrl+V, Ctrl+D | Copy, paste, duplicate the selected item (Ctrl+C also copies selected text) |
+| Ctrl+A | Select all the text on the page |
 | Arrow keys (Shift = bigger steps) | Nudge the selected item |
 | Delete | Remove the selected item, or the pages picked in the panel |
 | Ctrl+ = / Ctrl+ − / Ctrl+0, Ctrl+mouse wheel | Zoom in / out / fit width |
@@ -91,7 +102,7 @@ Shortcuts:
 | Esc | Close a panel or view, back to Select |
 | ? | List of all shortcuts (also in the ⋯ menu) |
 
-On a Mac, use Cmd instead of Ctrl.
+On a Mac, use Cmd (⌘) instead of Ctrl; the app shows ⌘ in its labels.
 
 The moon / sun button at the top right switches between light and dark mode. Until you choose, it follows your computer's setting.
 

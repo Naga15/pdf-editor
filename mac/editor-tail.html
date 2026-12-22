@@ -498,7 +498,7 @@
 'use strict';
 const { PDFDocument, StandardFonts, rgb, degrees, LineCapStyle, BlendMode, PDFHexString, PDFString } = PDFLib;
 let PDFW = null;
-const openPdf = data => pdfjsLib.getDocument(PDFW ? { data, worker: PDFW } : { data });
+const openPdf = data => pdfjsLib.getDocument(PDFW ? { data, worker: PDFW, isEvalSupported: false } : { data, isEvalSupported: false });
 // pdf.js reads and draws PDFs in a background worker so the window stays responsive.
 // The single-file app carries the worker's code inline; the source folder loads it from vendor/.
 (() => {
@@ -3485,6 +3485,10 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     renderOverlay(0); flushThumbMarks();
     ok('thumbnail shows added items', document.querySelectorAll('#thumbs .th[data-i="0"] .thov .an').length === S.pages[0].annots.length && S.pages[0].annots.length > 0,
        String(document.querySelectorAll('#thumbs .th[data-i="0"] .thov .an').length));
+    // The privacy lock: the browser must refuse any connection to the internet (it is blocked before anything is sent).
+    let netBlocked = false;
+    try { await fetch('https://example.com/should-be-blocked', { mode: 'no-cors' }); } catch (e) { netBlocked = true; }
+    ok('privacy lock blocks internet connections', netBlocked);
     // pdf.js runs in a background worker, not on the page's own thread.
     const wt = openPdf((await buildPdf([0])).bytes); await wt.promise;
     ok('pdf.js uses a background worker', PDFW ? PDFW._port instanceof Worker : !!(wt._worker && wt._worker._webWorker)); await wt.destroy();

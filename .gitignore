@@ -1,0 +1,4 @@
+dist/*.exe
+dist/*.deb
+dist/*.zip
+dist/*.tar.gz

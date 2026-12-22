@@ -6,7 +6,7 @@
 # Nothing is uploaded. Temporary copies are removed after 12 hours.
 set -euo pipefail
 
-RES="$(cd "$(dirname "$0")" && pwd)"
+RES="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"   # follows the /usr/bin/pdf-editor link of the .deb
 
 # Pick a browser. Chromium-based browsers open it as an app window, which gives the best Save.
 browser=""

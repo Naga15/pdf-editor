@@ -5,8 +5,10 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-APP="$HOME/Applications/PDF Editor.app"
-mkdir -p "$HOME/Applications"
+# PDF_EDITOR_APP_DIR builds the app somewhere else (used to make the download on GitHub).
+APPDIR="${PDF_EDITOR_APP_DIR:-$HOME/Applications}"
+APP="$APPDIR/PDF Editor.app"
+mkdir -p "$APPDIR"
 rm -rf "$APP"
 
 # 1. Build the app from the AppleScript launcher (osacompile ships with macOS).
@@ -44,6 +46,7 @@ $PB -c "Add :CFBundleDocumentTypes:0:LSItemContentTypes:0 string com.adobe.pdf" 
 #    (required on Apple Silicon) and register it with Launch Services.
 codesign --force --deep --sign - "$APP" 2>/dev/null
 xattr -cr "$APP" 2>/dev/null || true
+[ -n "${PDF_EDITOR_APP_DIR:-}" ] && { echo "Built: $APP"; exit 0; }
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
 touch "$APP"
 

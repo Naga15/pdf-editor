@@ -1,0 +1,94 @@
+# Builds every download from this repository's code on GitHub's own machines, then publishes them
+# on the Releases page with SHA-256 checksums and a signed build record (attestation).
+# Runs when a version tag such as v1.0.0 is pushed; "Run workflow" builds without publishing.
+name: Build downloads
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Build PDF-Editor.exe
+        run: powershell -ExecutionPolicy Bypass -File windows/build-exe.ps1
+      - name: Check the program opens a PDF (dry run)
+        shell: pwsh
+        run: |
+          $pdf = "$env:RUNNER_TEMP\t.pdf"
+          [IO.File]::WriteAllText($pdf, "%PDF-1.4`n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj trailer<</Root 1 0 R>>`n%%EOF")
+          $p = Start-Process dist\PDF-Editor.exe -ArgumentList "`"$pdf`"", "--dry-run=$env:RUNNER_TEMP\out.txt" -Wait -PassThru
+          $page = Get-Content "$env:RUNNER_TEMP\out.txt"
+          if ($p.ExitCode -ne 0 -or -not (Select-String -Path $page -Pattern '__PDF_PRELOAD' -Quiet)) { throw "dry run failed: $page" }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: "dist/PDF-Editor.exe\ndist/PDF-Editor.html" }
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build PDF Editor.app
+        run: |
+          python3 build.py
+          PDF_EDITOR_APP_DIR="$PWD/out" bash mac/install-mac.sh
+          ditto -c -k --keepParent "out/PDF Editor.app" dist/PDF-Editor-mac.zip
+      - name: Check the app's launcher opens a PDF (dry run)
+        run: |
+          printf '%%PDF-1.4\n%%%%EOF\n' > t.pdf
+          page=$(PDF_EDITOR_DRY_RUN=1 bash "out/PDF Editor.app/Contents/Resources/open-pdf.sh" t.pdf)
+          grep -q __PDF_PRELOAD "$page"
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: dist/PDF-Editor-mac.zip }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the .deb and the tar.gz
+        run: |
+          python3 build.py
+          VER="${GITHUB_REF_NAME#v}"; [[ "$VER" =~ ^[0-9] ]] || VER=0.0.0
+          deb=$(bash linux/build-deb.sh "$VER")
+          mv "$deb" dist/PDF-Editor-linux.deb
+          mkdir -p pkg/pdf-editor/mac pkg/pdf-editor/linux
+          cp mac/editor-head.html mac/editor-tail.html mac/icon.png pkg/pdf-editor/mac/
+          cp linux/*.sh pkg/pdf-editor/linux/ && cp LICENSE README.md pkg/pdf-editor/
+          tar -C pkg -czf dist/PDF-Editor-linux.tar.gz pdf-editor
+      - name: Check the package installs and opens a PDF (dry run)
+        run: |
+          sudo apt-get install -y -qq desktop-file-utils >/dev/null
+          sudo apt-get install -y -qq ./dist/PDF-Editor-linux.deb
+          desktop-file-validate /usr/share/applications/local-pdf-editor.desktop
+          printf '%%PDF-1.4\n%%%%EOF\n' > t.pdf
+          grep -q __PDF_PRELOAD "$(PDF_EDITOR_DRY_RUN=1 pdf-editor t.pdf)"
+          sudo apt-get remove -y -qq pdf-editor
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: "dist/PDF-Editor-linux.deb\ndist/PDF-Editor-linux.tar.gz" }
+
+  release:
+    needs: [windows, mac, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # create the release
+      id-token: write        # sign the build record
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - name: Checksums
+        run: cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v2
+        with: { subject-path: 'files/*' }
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" files/* --title "PDF Editor $GITHUB_REF_NAME" --notes-file .github/release-notes.md

@@ -1,51 +1,42 @@
-# Local PDF Editor
+# PDF Editor
 
-A PDF editor that runs entirely on your own computer, inside your web browser. Nothing is installed, and your files are never uploaded anywhere.
+**A free PDF editor that runs entirely on your own computer. Your files are never uploaded, stored or seen by anyone.**
 
-## How to get it
+Edit text, highlight, comment, draw, add images, fill forms, sign, stamp, redact, add watermarks and page numbers, crop, merge, split, reorder and rotate pages, and save pages as pictures. It works offline, on Windows, Mac and Linux.
 
-1. On this page, click the green **Code** button, then **Download ZIP**.
-2. Unzip the downloaded file. Keep the whole folder together; the editor needs the `vendor` folder next to `index.html`.
+## Your files stay on your computer
 
-## How to run it
+- **Nothing is uploaded.** The editor is one web page that runs inside a browser window on your computer. There is no server, no account and no sign-in.
+- **No tracking.** No analytics, no ads, no cookies, no telemetry. It never "phones home", not even to check for updates.
+- **Blocked by design, not just by promise.** The page carries a strict [Content-Security-Policy](https://developer.mozilla.org/docs/Web/HTTP/CSP) that tells the browser to refuse every connection to the internet. Even a bug could not send your files anywhere. You can check this yourself: turn off Wi-Fi and everything still works, or read the first lines of `index.html`.
+- **Free, for everyone.** It costs nothing and has no paid version. The code is open under the [MIT licence](LICENSE), so anyone can read it, check it and build it themselves.
+- **Downloads are built in public.** Each file on the [Releases page](https://github.com/Naga15/pdf-editor/releases) is built by GitHub from the code in this repository, with a published build record (attestation) and SHA-256 checksums, so you can confirm it matches the source.
 
-**Windows:** double-click `index.html`. It opens in your browser (Edge or Chrome work best).
+The only things it remembers are on your own computer, in the browser's own storage: your light/dark choice, a signature if you ask it to keep one, your Recent files list (names and a link to each file, never the PDF itself), and a copy of unsaved work so you can restore it after closing the window by mistake.
 
-**Mac:** double-click `index.html`. It opens in Safari or Chrome. Chrome is recommended.
+## Download
 
-**Linux:** double-click `index.html`, or right-click it and choose to open it with Chrome, Chromium or Firefox.
+| System | Download | How to install |
+|---|---|---|
+| **Windows 10 / 11** | [PDF-Editor.exe](https://github.com/Naga15/pdf-editor/releases/latest/download/PDF-Editor.exe) | Run it and choose **Yes** to install, or **No** to just use it once. No admin rights needed. |
+| **Mac** (macOS 12 or later) | [PDF-Editor-mac.zip](https://github.com/Naga15/pdf-editor/releases/latest/download/PDF-Editor-mac.zip) | Unzip, then drag **PDF Editor** into **Applications**. |
+| **Linux** (Ubuntu, Debian, Mint) | [PDF-Editor-linux.deb](https://github.com/Naga15/pdf-editor/releases/latest/download/PDF-Editor-linux.deb) | `sudo apt install ./PDF-Editor-linux.deb` |
+| **Linux** (any other) | [PDF-Editor-linux.tar.gz](https://github.com/Naga15/pdf-editor/releases/latest/download/PDF-Editor-linux.tar.gz) | Unpack, then `bash linux/install-linux.sh` (no root needed). |
+| **Any computer** | [PDF-Editor.html](https://github.com/Naga15/pdf-editor/releases/latest/download/PDF-Editor.html) | Nothing to install: double-click it to open it in your browser. |
 
-No internet connection is needed once you have the folder.
+The apps open the editor in Chrome, Edge, Brave or Chromium if you have one, which lets **Save** ask where to put the file. Firefox and Safari work too, but save edited files to your Downloads folder.
 
-## Windows app install (optional)
+**First run on Windows:** the downloads are not code-signed (a certificate costs money every year), so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. To remove it later: Settings > Apps > Installed apps > PDF Editor > Uninstall.
 
-To make it a normal Windows app (Start Menu, Windows Search, "Open with", default PDF app), run this once from the folder:
+**First run on a Mac:** macOS may say it cannot check the app for malicious software. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. To make it your PDF app: right-click any PDF > **Get Info** > **Open with: PDF Editor** > **Change All**. To remove it, drag it to the Bin.
 
-```
-powershell -ExecutionPolicy Bypass -File windows\install.ps1
-```
+**Linux:** it appears in your applications menu and in **Open With** for PDFs. To make it the default: `xdg-mime default local-pdf-editor.desktop application/pdf`. To remove it: `sudo apt remove pdf-editor`, or `bash linux/uninstall-linux.sh` for the tar.gz install.
 
-Then choose it as the default in Settings > Apps > Default apps > PDF Editor. To remove it, use Settings > Apps > Installed apps, or run `windows\uninstall.ps1`.
+**Check a download (optional):** compare its SHA-256 with `SHA256SUMS.txt` on the release, or verify where it was built with the GitHub CLI: `gh attestation verify PDF-Editor.exe --repo Naga15/pdf-editor`.
 
-## Mac app install (optional)
+## Run it from the source code
 
-To make it a normal Mac app (Spotlight, Launchpad, "Open With" for PDFs), open Terminal in the unzipped folder and run once:
-
-```
-bash mac/install-mac.sh
-```
-
-It builds **PDF Editor.app** in your Applications folder (`~/Applications`). To make it the default for PDFs: right-click any PDF, choose **Get Info**, set **Open with** to **PDF Editor**, then click **Change All**. Google Chrome or Microsoft Edge is recommended; Safari works but saves edited files to Downloads. To remove it, drag `~/Applications/PDF Editor.app` to the Trash.
-
-## Linux app install (optional)
-
-To add it to your applications menu and to "Open With" for PDFs, open a terminal in the unzipped folder and run once (no root needed):
-
-```
-bash linux/install-linux.sh
-```
-
-To make it the default for PDFs: `xdg-mime default local-pdf-editor.desktop application/pdf`. It opens in Google Chrome, Chromium, Edge or Brave if one is installed (including Snap and Flatpak versions), otherwise in your default browser; Firefox works but saves edited files to Downloads. To remove it, run `bash linux/uninstall-linux.sh`.
+Download this repository (green **Code** button > **Download ZIP**), unzip it, and double-click `index.html`. Keep the `vendor` folder next to it. To build the downloads yourself: `python build.py` makes `dist/PDF-Editor.html`; `windows/build-exe.ps1` makes the Windows program; `mac/install-mac.sh` and `linux/install-linux.sh` install from the folder.
 
 ## How to use it
 
@@ -117,6 +108,14 @@ The moon / sun button at the top right switches between light and dark mode. Unt
 - Password-protected PDFs cannot be edited, and this editor cannot add a password.
 - If you reorder, delete or merge pages in a PDF with fillable fields, the fields are saved as plain text and are no longer fillable.
 
+## Disclaimer
+
+PDF Editor is free software, provided "as is", without warranty of any kind (see the [licence](LICENSE)). Check important documents after saving, and keep your originals: the editor always saves a new copy and never changes the file you opened. Before sharing a redacted document, open the saved copy and confirm the redacted parts are gone.
+
 ## Credits
 
-Built on [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0 licence) and [pdf-lib](https://pdf-lib.js.org/) by Andrew Dillon (MIT licence). Copies of both are in the `vendor` folder. Some toolbar icons are drawn after [Lucide](https://lucide.dev/) (ISC licence).
+Built on [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0 licence) and [pdf-lib](https://pdf-lib.js.org/) by Andrew Dillon (MIT licence). Copies of both are in the `vendor` folder, with their licences in [vendor/THIRD-PARTY-LICENSES.md](vendor/THIRD-PARTY-LICENSES.md). Some toolbar icons are drawn after [Lucide](https://lucide.dev/) (ISC licence).
+
+## Licence
+
+[MIT](LICENSE). Free to use, change and share.

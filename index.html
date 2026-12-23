@@ -65,10 +65,10 @@
   .chip-check { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 11px; border: 1px solid var(--line-strong);
                 border-radius: 7px; font-size: 13px; cursor: pointer; user-select: none; }
   .chip-check input { accent-color: var(--accent); }
-  .file { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; max-width: 260px; }
+  .file { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; max-width: 210px; min-width: 0; }
   .file .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex: none; }
   .file[hidden] { display: none; }
-  #fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   #props { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 14px; background: var(--propbar);
            border-top: 1px solid var(--line); font-size: 13px; min-height: 46px; }
   #props[hidden], #props [hidden] { display: none !important; }
@@ -406,6 +406,40 @@
   .cropline { position: absolute; outline: 1.5px dashed #f59e0b; pointer-events: none; }
   body[data-tool=redact] .ov { cursor: crosshair; touch-action: none; }
   body[data-tool=redact] .an { pointer-events: none; }
+
+  /* ---- signing requests ---- */
+  body[data-tool=sfield] .ov { cursor: crosshair; }
+  .seg.txt button { width: auto; padding: 0 10px; font-size: 13px; }
+  .seg.txt button.on, .seg button.on { background: var(--accent-soft); color: var(--active-ink); font-weight: 600; }
+  .an.sfield { border: 1.5px dashed var(--sfc); border-radius: 3px; display: flex; align-items: center; padding: 0 4px; }
+  .an.sfield span { color: var(--sfc); font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                    pointer-events: none; user-select: none; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+  .sfx { position: absolute; display: flex; align-items: center; justify-content: flex-start; padding: 0 5px; border-radius: 3px; overflow: hidden;
+         white-space: nowrap; font-weight: 600; line-height: 1.1; border: 1.5px dashed #9aa3ad; background: rgba(154,163,173,.12); color: #6b7280; cursor: default; }
+  .sfx.mine { border: 1.5px solid #d97706; background: rgba(253,224,71,.38); color: #92400e; cursor: pointer; }
+  .sfx.mine:hover { background: rgba(253,224,71,.6); }
+  .sfx.pulse { animation: sfpulse 1s ease 2; }
+  @keyframes sfpulse { 50% { box-shadow: 0 0 0 5px rgba(217,119,6,.35); } }
+  #signBar { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; background: #fff7e0;
+             border-bottom: 1px solid #f1d58a; color: #4a3a0a; }
+  #signBar[hidden], #signBar [hidden], .rqrow [hidden], #sfSend[hidden], #sfPeople[hidden] { display: none !important; }
+  body.dark #signBar { background: #2b2412; border-color: #5c4b1d; color: #f3e2b3; }
+  #signBar.done { background: #e7f7ec; border-color: #a7dcb6; color: #14532d; }
+  body.dark #signBar.done { background: #13291b; border-color: #285a37; color: #bfe8cb; }
+  #signBar > svg { width: 22px; height: 22px; flex: none; }
+  #signBar .sbtxt { display: flex; flex-direction: column; min-width: 0; }
+  #signBar .sbtxt span { font-size: 12.5px; opacity: .85; }
+  #signBar select { height: 32px; }
+  #sbLeft { font-size: 13px; font-weight: 600; }
+  .rqpeople { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+  .rqrow { display: grid; grid-template-columns: 14px 22px 1fr 1fr 30px; gap: 8px; align-items: center; }
+  .rqrow .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .rqrow .num { color: var(--muted); font-size: 12.5px; text-align: right; }
+  .rqrow .inp { width: 100%; }
+  .hist { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .hist li { border-left: 3px solid var(--line-strong); padding: 2px 0 2px 10px; }
+  .hist li b { display: block; }
+  .hist li small { color: var(--muted); word-break: break-all; }
 </style>
 <style id="printPageSize"></style>
 </head>
@@ -426,6 +460,7 @@
   <g id="i-whiteout"><path d="M9.5 19H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 6.5l3 3a1.5 1.5 0 0 1 0 2.1l-6 6a1.5 1.5 0 0 1-1.1.4H8l-3.4-3.4a1.5 1.5 0 0 1 0-2.1l6.8-6.8a1.5 1.5 0 0 1 2.1 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 8.5l6 6" stroke="currentColor" stroke-width="1.8"/></g>
   <g id="i-highlight"><path d="M4 20h5l10-10-4-4L5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 6l4 4" stroke="currentColor" stroke-width="1.8"/></g>
   <g id="i-draw"><path d="M5 19c3 0 3-10 6-10s3 6 5 6 2-4 3-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="i-send"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></g>
   <g id="i-sign"><path d="M3 17.5c3.5 0 2.2-10.5 5.5-10.5 1.8 0 1 6.5 2.8 6.5 1.6 0 1.7-3.5 3.4-3.5 1.2 0 1.3 2 2.3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
   <g id="i-image"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l5-5 4 4 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
   <g id="i-check"><path d="M5 12l4 4 10-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
@@ -570,10 +605,30 @@
     <label class="field" data-for="stamp"><span>Stamp</span><select id="pStamp"></select></label>
     <button id="bSigNew" class="btn ghost" data-for="sign">New signature…</button>
     <button id="bSigLast" class="btn ghost" data-for="sign">Use saved signature</button>
+    <label class="field" data-for="sfield"><span>For</span><select id="sfSigner" aria-label="Who fills this field"></select></label>
+    <button id="sfPeople" class="btn ghost" data-for="sfield" type="button">Signers…</button>
+    <div class="field" data-for="sfield"><span>Field</span><div class="seg txt" id="sfKinds">
+      <button type="button" data-sf="sign">Signature</button><button type="button" data-sf="initials">Initials</button>
+      <button type="button" data-sf="date">Date</button><button type="button" data-sf="name">Name</button>
+      <button type="button" data-sf="text">Text</button><button type="button" data-sf="check">Checkbox</button>
+    </div></div>
+    <button id="sfSend" class="btn primary" data-for="sfield" type="button"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg>Send for signing…</button>
     <span id="propHint" data-for="hint"></span>
     <button id="bUseRedact" class="btn ghost" data-for="whiteout">Use Redact instead</button>
   </div>
 </header>
+
+<div id="signBar" hidden>
+  <svg viewBox="0 0 24 24"><use href="#i-sign"/></svg>
+  <div class="sbtxt"><b id="sbTitle"></b><span id="sbSub"></span></div>
+  <span class="spacer"></span>
+  <label class="field" id="sbWhoRow"><span>Signing as</span><select id="sbWho" aria-label="Who is signing"></select></label>
+  <span id="sbLeft"></span>
+  <button id="sbNext" class="btn ghost" type="button">Next field</button>
+  <a id="sbMail" class="btn ghost" hidden>Write email</a>
+  <button id="sbHist" class="btn ghost" type="button">History</button>
+  <button id="sbFinish" class="btn primary" type="button">Finish and save…</button>
+</div>
 
 <div id="work">
   <aside id="side">
@@ -642,6 +697,7 @@
       <button class="card" data-task="sign"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-sign"/></svg></div><b>Sign a document</b><span>Draw, type or upload your signature.</span></button>
       <button class="card" data-task="merge"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-grid"/></svg></div><b>Merge &amp; reorder</b><span>Combine PDFs, rotate, delete or move pages.</span></button>
       <button class="card" data-task="annotate"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-highlight"/></svg></div><b>Annotate</b><span>Highlight, draw, comment and add images.</span></button>
+      <button class="card" data-task="request"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></div><b>Get signatures</b><span>Ask other people to sign, in order. No account or server.</span></button>
       <button class="card" data-task="images"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-x2pdf"/></svg></div><b>Images to PDF</b><span>Turn photos or scans into one PDF.</span></button>
     </div>
     <div id="recentBox" hidden>
@@ -710,6 +766,43 @@
   <div class="dlg-f"><button id="sigSaved" type="button" class="btn ghost">Use saved signature</button><span class="spacer"></span><button id="sigCancel" type="button" class="btn ghost" data-close>Cancel</button><button id="sigUse" type="button" class="btn primary">Place signature</button></div>
 </dialog>
 
+<dialog id="peopleDlg" class="dlg" style="width: 600px">
+  <div class="dlg-h"><h2>Who needs to sign?</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b">
+    <div><label class="lab" for="rqTitle">Document name the signers see</label><input id="rqTitle" class="inp" spellcheck="false"></div>
+    <div><span class="lab">Signers (email is optional, it only fills in an email for you to send)</span><div id="rqPeople" class="rqpeople"></div>
+      <button id="rqAdd" class="link" type="button">+ Add another signer</button></div>
+    <div><label class="lab" for="rqFrom">Your name, as the sender</label><input id="rqFrom" class="inp" autocomplete="name"></div>
+    <label class="opt"><input id="rqOrder" class="switch" type="checkbox" checked><div><b>Sign in this order</b><small>Each person signs after the one above them, and the file is passed from one to the next.</small></div></label>
+  </div>
+  <div class="dlg-f"><span class="spacer"></span><button type="button" class="btn ghost" data-close>Cancel</button><button id="rqOk" type="button" class="btn primary">Done</button></div>
+</dialog>
+<dialog id="sendDlg" class="dlg" style="width: 540px">
+  <div class="dlg-h"><h2>Send for signing</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b">
+    <div id="sdSummary" style="line-height: 1.55"></div>
+    <div><label class="lab" for="sdName">File name</label><div class="suffix"><input id="sdName" spellcheck="false"><span>.pdf</span></div></div>
+    <p class="note" style="margin: 0; line-height: 1.5">There is no server. You send the saved file yourself, by email or chat. Each person opens it in PDF Editor,
+      fills in their fields, saves and passes it on. When the last person signs, a signing summary page is added at the end.</p>
+  </div>
+  <div class="dlg-f"><span class="spacer"></span><button type="button" class="btn ghost" data-close>Cancel</button><button id="sdGo" type="button" class="btn primary"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Save for signing</button></div>
+</dialog>
+<dialog id="finishDlg" class="dlg" style="width: 540px">
+  <div class="dlg-h"><h2>Finish signing</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b">
+    <p id="fnText" style="margin: 0; line-height: 1.55"></p>
+    <div><label class="lab" for="fnName">File name</label><div class="suffix"><input id="fnName" spellcheck="false"><span>.pdf</span></div></div>
+    <label class="opt"><input id="fnAgree" class="switch" type="checkbox"><div><b>I agree to sign this document electronically</b><small>My signature, initials and the details I filled in are meant to count the same as signing on paper.</small></div></label>
+  </div>
+  <div class="dlg-f"><span class="note">Saves a new copy · the file you opened is not changed</span><button type="button" class="btn ghost" data-close>Cancel</button><button id="fnGo" type="button" class="btn primary"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Save signed copy</button></div>
+</dialog>
+<dialog id="histDlg" class="dlg" style="width: 560px">
+  <div class="dlg-h"><h2>Signing history</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b"><ul id="histList" class="hist"></ul>
+    <p class="note" style="margin: 0; line-height: 1.5">Each fingerprint identifies the exact file that person received. Anyone with an earlier copy can check it is the same file.
+      Signers' identities are not checked by anyone: this records who said they signed, and when.</p></div>
+  <div class="dlg-f"><span class="spacer"></span><button type="button" class="btn primary" data-close>Close</button></div>
+</dialog>
 <dialog id="keysDlg" class="dlg" style="width: 620px">
   <div class="dlg-h"><h2>Keyboard shortcuts</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
   <div class="dlg-b"><div class="keys">
@@ -747,6 +840,7 @@
     </div></div>
     <label class="opt" id="svFlatRow"><input id="svFlat" class="switch" type="checkbox"><div><b>Flatten form fields</b><small>Bakes the answers typed into form fields into the page, so they can no longer be changed. Highlights, drawings and signatures are always saved into the page.</small></div></label>
     <label class="opt"><input id="svScrub" class="switch" type="checkbox"><div><b>Remove document properties</b><small>Clears the title, author, keywords and the hidden XML metadata stored in the file.</small></div></label>
+    <p id="svSfNote" class="warnnote" hidden>Signing fields are left out of this copy. To send the document for signing, use <b>Send for signing</b> in the Signing fields tool.</p>
     <p id="svRedactNote" class="warnnote" hidden>Pages with redactions are saved as pictures of the page, so the removed content is gone for good. Text on those pages can no longer be selected or searched.</p>
   </div>
   <div class="dlg-f"><span class="note">Saves a new copy · the original is not changed</span><button type="button" class="btn ghost" data-close>Cancel</button><button id="svGo" type="button" class="btn primary"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Save</button></div>
@@ -884,6 +978,7 @@ const HINTS = {
   cross: 'Click to place a cross mark.',
   image: 'Click on the page where the picture should go.',
   sign: 'Draw a new signature, or use the one you saved last time.',
+  sfield: 'Pick who fills it and the kind of field, then click where it should go.',
   underline: 'Drag over the text you want to underline.',
   strike: 'Drag over the text you want to strike through.',
   note: 'Click where the comment should go, then type it.',
@@ -915,6 +1010,7 @@ const S = {
 let idSeq = 1;
 const nid = () => 'a' + (idSeq++) + Math.random().toString(36).slice(2, 6);
 const F = { q: '', hits: [], cur: -1, tok: 0 };   // find-in-document state
+const SG = { pk: null, who: -1 };   // a signing request in the open file, and who is signing now
 // On a Mac the shortcuts use Cmd; show ⌘ wherever the app names a Ctrl shortcut.
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const K = str => IS_MAC ? String(str).replace(/Ctrl\+/g, '⌘').replace(/\bCtrl\b/g, '⌘') : str;
@@ -939,7 +1035,7 @@ async function openFiles(files, append, handles) {
   if (!files.length) { S.afterOpen = null; return; }
   if (!append) {
     if (!await confirmLeave()) { S.afterOpen = null; return; }
-    freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = files[0].name;
+    freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = files[0].name; S.req = null;
     $('#restoreBox').hidden = true;
     S.picked.clear(); thumbCache.clear();
   } else { pushHistory(); }
@@ -957,6 +1053,7 @@ async function openFiles(files, append, handles) {
   const enc = S.sources.find(s => s.encrypted);
   if (enc) status(`"${enc.name}" is protected. To edit it, first print it to PDF (Ctrl+P → Save as PDF) and open that copy.`, true);
   else if (S.pages.length) status(`${S.pages.length} page${S.pages.length > 1 ? 's' : ''} loaded. ` + HINTS[S.tool]);
+  setupSigning();
   if (S.pages.length && handles && handles[0] && !append) recentAdd(handles[0], S.pages.length);
   if (S.pages.length && S.afterOpen) { const f = S.afterOpen; S.afterOpen = null; setTimeout(f, 0); }
   else S.afterOpen = null;
@@ -979,6 +1076,7 @@ async function readFields(src) {
   let doc;
   try { doc = await PDFDocument.load(src.bytes, { ignoreEncryption: true }); } catch (e) { return; }
   src.encrypted = !!doc.isEncrypted;
+  src.req = readPacket(doc);
   let form; try { form = doc.getForm(); } catch (e) { return; }
   const pages = doc.getPages();
   const pageRefs = pages.map(p => p.ref);
@@ -987,6 +1085,7 @@ async function readFields(src) {
   for (const f of fields) {
     try {
       const name = f.getName();
+      if (name.startsWith('esign.')) continue;   // signing-request fields are shown by the signing bar instead
       let kind = null, options = null, init = '';
       if (f instanceof PDFLib.PDFTextField) { kind = 'text'; init = f.getText() || ''; }
       else if (f instanceof PDFLib.PDFCheckBox) { kind = 'check'; init = f.isChecked(); }
@@ -1230,6 +1329,7 @@ function renderOverlay(i) {
   const src = S.sources[p.src], kids = [];
   for (const f of (src.fields[p.idx] || [])) kids.push(fieldEl(f, src, p));
   for (const a of p.annots) kids.push(annotEl(a, i));
+  if (SG.pk && p.src === 0 && p._vp) for (const f of SG.pk.fields) if (!f.done && f.page === p.idx && !fillOf(f)) kids.push(sfxEl(f, i));
   if (p.crop && p._vp) {
     const z = S.zoom, [x1, y1, x2, y2] = p._vp.convertToViewportRectangle(p.crop), W = p._vp.width, H = p._vp.height;
     const x = Math.min(x1, x2), y = Math.min(y1, y2), r = Math.max(x1, x2), b = Math.max(y1, y2);
@@ -1314,7 +1414,13 @@ function annotEl(a, i) {
   }
 
   w.style.width = a.w * z + 'px'; w.style.height = a.h * z + 'px';
-  if (a.type === 'redact') {
+  if (a.type === 'sfield') {
+    const c = signerColour(a.signer), sp = document.createElement('span');
+    w.style.setProperty('--sfc', c); w.style.background = c + '1f';
+    sp.textContent = a.kind === 'check' ? '' : `${SFK[a.kind]} · ${signerName(a.signer)}`;
+    sp.style.fontSize = Math.max(5, Math.min(11, a.h * 0.42)) * z + 'px';
+    w.title = `${SFK[a.kind]} for ${signerName(a.signer)}`; w.append(sp);
+  } else if (a.type === 'redact') {
     w.title = 'Redaction: removed for good when you save';
   } else if (a.type === 'watermark') {
     w.style.transform = `rotate(${-a.angle}deg)`;
@@ -1502,17 +1608,17 @@ function updateUi() {
 const SHAPES = ['rect', 'ellipse', 'line', 'arrow'];
 const TOOL_NAME = { select: 'Select', edit: 'Edit text', text: 'Add text', whiteout: 'Whiteout', highlight: 'Highlight',
                     draw: 'Draw', sign: 'Sign', image: 'Image', check: 'Tick', cross: 'Cross', underline: 'Underline',
-                    strike: 'Strike-through', note: 'Comment', shape: 'Shapes', stamp: 'Stamp', redact: 'Redact' };
+                    strike: 'Strike-through', note: 'Comment', shape: 'Shapes', stamp: 'Stamp', redact: 'Redact', sfield: 'Signing fields' };
 // Which group of settings each tool shows in the properties bar (null = no bar).
 const TOOL_PROPS = { select: null, edit: 'text', text: 'text', whiteout: 'whiteout', highlight: 'hl', draw: 'ink',
                      sign: 'sign', image: 'hint', check: 'mark', cross: 'mark', underline: 'markup', strike: 'markup',
-                     note: 'hint', shape: 'shape', stamp: 'stamp', redact: 'hint' };
+                     note: 'hint', shape: 'shape', stamp: 'stamp', redact: 'hint', sfield: 'sfield' };
 const ANNOT_PROPS = { text: 'text', ink: 'ink', highlight: 'hl', check: 'mark', cross: 'mark', rect: 'shape', ellipse: 'shape',
                       line: 'shape', arrow: 'shape', underline: 'markup', strike: 'markup', stamp: 'stamp', note: 'hint',
-                      redact: 'hint', watermark: 'hint', whiteout: 'hint', image: 'hint' };
+                      redact: 'hint', watermark: 'hint', whiteout: 'hint', image: 'hint', sfield: 'sfield' };
 const ANNOT_NAME = { text: 'Text', ink: 'Drawing', highlight: 'Highlight', check: 'Tick', cross: 'Cross', rect: 'Rectangle',
                      ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', underline: 'Underline', strike: 'Strike-through',
-                     stamp: 'Stamp', note: 'Comment', redact: 'Redaction', watermark: 'Watermark', whiteout: 'Whiteout', image: 'Image' };
+                     stamp: 'Stamp', note: 'Comment', redact: 'Redaction', watermark: 'Watermark', whiteout: 'Whiteout', image: 'Image', sfield: 'Signing field' };
 
 function showProps() {
   const sel = S.tool === 'select' ? findAnnot(S.sel) : null;
@@ -1543,6 +1649,7 @@ function showProps() {
   document.querySelectorAll('#stampKinds [data-sk]').forEach(b => b.classList.toggle('on', b.dataset.sk === S.tool));
   markQuick();
   if (kind === 'sign') $('#bSigLast').hidden = !lastSig();
+  if (kind === 'sfield') syncFieldBar(sel ? sel.a : null);
 }
 
 function setTool(t) {
@@ -1560,7 +1667,7 @@ function setTool(t) {
 function basePt(e, ov) { const r = ov.getBoundingClientRect(); return { x: (e.clientX - r.left) / S.zoom, y: (e.clientY - r.top) / S.zoom }; }
 
 function ovDown(e, i, ov) {
-  if (e.button !== 0 || e.target.closest('.an,.ff')) return;
+  if (e.button !== 0 || e.target.closest('.an,.ff,.sfx')) return;
   const p = S.pages[i], t = S.tool, z = () => S.zoom;
   if (t === 'select') { select(null); clearTextSel(); startTextSel(e, i, ov); return; }
   if (t === 'whiteout' || t === 'redact' || t === 'highlight' || t === 'underline' || t === 'strike') {
@@ -1660,7 +1767,7 @@ function ovDown(e, i, ov) {
 }
 
 function ovClick(e, i, ov) {
-  if (e.target.closest('.an,.ff')) return;
+  if (e.target.closest('.an,.ff,.sfx')) return;
   const p = S.pages[i], t = S.tool, pt = basePt(e, ov);
   if (t === 'text') {
     const size = S.props.size;
@@ -1685,6 +1792,11 @@ function ovClick(e, i, ov) {
     pushHistory();
     const hgt = 26, a = { id: nid(), type: 'stamp', text, color: st.color, h: hgt, w: stampWidth(text, hgt) };
     a.x = pt.x - a.w / 2; a.y = pt.y - hgt / 2;
+    p.annots.push(a); renderOverlay(i); select(a.id);
+  } else if (t === 'sfield') {
+    const R = reqDefaults(), [w, h] = SF_SIZE[S.sfKind];
+    pushHistory();
+    const a = { id: nid(), type: 'sfield', kind: S.sfKind, signer: Math.min(S.sfSigner, R.signers.length - 1), x: pt.x - w / 2, y: pt.y - h / 2, w, h };
     p.annots.push(a); renderOverlay(i); select(a.id);
   } else if (t === 'image' && S.pendingImg) {
     const rec = S.images[S.pendingImg.id];
@@ -2093,7 +2205,9 @@ async function buildPdf(only, opts = {}) {
     }
     if (p.crop) { const [x0, y0, x1, y1] = p.crop; page.setCropBox(x0, y0, x1 - x0, y1 - y0); }
     for (const a of p.annots) await drawAnnot(page, a, info, ctx);
+    if (opts.onPage) await opts.onPage(page, p, info, i, ctx);
   }
+  if (opts.post) await opts.post(out, ctx);
   if (opts.scrub) scrubInfo(out);
   const bytes = await out.save();
   return { bytes, warnings };
@@ -2236,6 +2350,7 @@ function openSave() {
   document.querySelectorAll('input[name=svPages]').forEach(r => { r.closest('label').hidden = n === 1 && r.value !== 'all'; });
   $('#svFlatRow').hidden = !S.sources.some(s => s.hasFields);
   $('#svRedactNote').hidden = !S.pages.some(isRedacted);
+  $('#svSfNote').hidden = !S.pages.some(p => p.annots.some(a => a.type === 'sfield'));
   $('#saveDlg').showModal(); $('#svName').select();
 }
 document.querySelectorAll('input[name=svPages]').forEach(r => r.addEventListener('change', () => {
@@ -2462,13 +2577,25 @@ $('#sigInks').append(...INKS.map(c => {
   b.onclick = () => { sig.ink = c; markInks(); sigRedraw(); paintSigFonts(); };
   return b;
 }));
-function lastSig() { try { return localStorage.getItem('pdfEditorSignature'); } catch (e) { return null; } }
-function openSign() {
+const sigKey = () => sig.mode === 'initials' ? 'pdfEditorInitials' : 'pdfEditorSignature';
+function lastSig(key = 'pdfEditorSignature') { try { return localStorage.getItem(key); } catch (e) { return null; } }
+// mode 'initials' asks for initials; S.sigTarget (a signing-request field) makes the result fill that field.
+function openSign(mode) {
   if (!S.pages.length) { status('Open a PDF first.', true); return; }
-  sig.strokes = []; sigRedraw(); $('#sigSaved').hidden = !lastSig(); markInks(); paintSigFonts(); sigTab(sig.tab);
+  sig.mode = mode === 'initials' ? 'initials' : 'sign';
+  if (!S.sigTarget) S.sigTarget = null;
+  $('#sigDlg h2').textContent = sig.mode === 'initials' ? 'Add your initials' : 'Add your signature';
+  $('#sigUse').textContent = S.sigTarget ? (sig.mode === 'initials' ? 'Add initials' : 'Sign') : 'Place signature';
+  $('#sigSaved').textContent = sig.mode === 'initials' ? 'Use saved initials' : 'Use saved signature';
+  if (S.sigTarget && SG.pk) {
+    const nm = (SG.pk.signers[S.sigTarget.f.signer] || {}).name || '';
+    $('#sigName').value = sig.mode === 'initials' ? nm.split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).join('') : nm;
+  }
+  sig.strokes = []; sigRedraw(); $('#sigSaved').hidden = !lastSig(sigKey()); markInks(); paintSigFonts(); sigTab(sig.tab);
   $('#sigDlg').showModal();
 }
-$('#bSigNew').onclick = openSign;
+$('#sigDlg').addEventListener('close', () => { setTimeout(() => { S.sigTarget = null; }, 0); });
+$('#bSigNew').onclick = () => openSign();
 document.querySelectorAll('#sigTabs button').forEach(b => { b.onclick = () => sigTab(b.dataset.st); });
 $('#sigName').addEventListener('input', paintSigFonts);
 $('#sigName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#sigUse').click(); } });
@@ -2480,7 +2607,7 @@ $('#fSigImg').onchange = async e => {
   try { sig.uploadImg = await loadImg(await readDataUrl(f)); processUpload(); } catch (err) { status(err.message || String(err), true); }
 };
 $('#sigUpClean').onchange = processUpload;
-$('#sigSaved').onclick = () => { const u = lastSig(); $('#sigDlg').close(); if (u) armImage(u, 150); };
+$('#sigSaved').onclick = () => { const u = lastSig(sigKey()), t = S.sigTarget; $('#sigDlg').close(); if (u) { if (t) useSigFor(t, u); else armImage(u, 150); } };
 $('#bSigLast').onclick = () => { const u = lastSig(); if (u) armImage(u, 150); };
 $('#sigUse').onclick = () => {
   const c = sig.tab === 'draw' ? (sig.strokes.length ? trimCanvas(sig.pad) : null) : sig.tab === 'type' ? typedSig() : sig.upload ? trimCanvas(sig.upload) : null;
@@ -2491,8 +2618,9 @@ $('#sigUse').onclick = () => {
     return;
   }
   const u = c.toDataURL('image/png');
-  if ($('#sigKeep').checked) { try { localStorage.setItem('pdfEditorSignature', u); } catch (e) { /* storage unavailable */ } }
-  $('#sigDlg').close(); armImage(u, 150);
+  if ($('#sigKeep').checked) { try { localStorage.setItem(sigKey(), u); } catch (e) { /* storage unavailable */ } }
+  const t = S.sigTarget; $('#sigDlg').close();
+  if (t) useSigFor(t, u); else armImage(u, 150);
 };
 document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 
@@ -3176,7 +3304,7 @@ function recoveryMeta() {
   const images = {};
   for (const id of used) if (S.images[id]) { const { dataUrl, kind, w, h } = S.images[id]; images[id] = { dataUrl, kind, w, h }; }
   return { k: 'meta', time: Date.now(), fileName: S.fileName, savedOnce: !!S.savedOnce, pages: JSON.parse(snap()), images,
-           sources: S.sources.map(src => ({ values: src.values, dirty: [...src.dirty] })) };
+           sources: S.sources.map(src => ({ values: src.values, dirty: [...src.dirty] })), req: S.req || null };
 }
 async function writeRecovery() {
   if (!S.dirty || !S.pages.length) return;
@@ -3220,8 +3348,8 @@ async function restoreRecovery({ meta, srcs }) {
       S.sources.push(src); recoveryKept.add(src);
     }
     for (const [id, im] of Object.entries(meta.images)) S.images[id] = { ...im, bytes: dataUrlBytes(im.dataUrl) };
-    S.pages = meta.pages; S.fileName = meta.fileName; S.savedOnce = meta.savedOnce; S.dirty = true;
-    await renderAll();
+    S.pages = meta.pages; S.fileName = meta.fileName; S.savedOnce = meta.savedOnce; S.dirty = true; S.req = meta.req || null;
+    await renderAll(); setupSigning();
     status('Your unsaved work is back. Save when you are ready.');
   } finally { S.restoring = false; }
   updateUi();
@@ -3245,7 +3373,7 @@ async function offerRecovery() {
 // Home screen task cards: open a PDF, then go straight to the tool.
 function startTask(task) {
   if (task === 'images') { $('#fImgs').click(); return; }
-  const after = { edit: () => setTool('edit'), sign: () => { setTool('sign'); openSign(); }, merge: () => openOrg(), annotate: () => setTool('highlight') }[task];
+  const after = { edit: () => setTool('edit'), sign: () => { setTool('sign'); openSign(); }, merge: () => openOrg(), annotate: () => setTool('highlight'), request: startRequest }[task];
   if (S.pages.length) { after(); return; }
   S.afterOpen = after; pickPdfs(task === 'merge', false);
 }
@@ -3260,7 +3388,7 @@ async function closeDoc() {
   freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = '';
   S.picked.clear(); thumbCache.clear(); F.hits = []; F.q = ''; $('#findQ').value = '';
   $('#panel').hidden = true; $('#bFind').classList.remove('active'); closeOrg();
-  setTool('select'); renderAll(); status('Ready.');
+  S.req = null; setTool('select'); renderAll(); setupSigning(); status('Ready.');
   offerRecovery();
 }
 
@@ -3391,6 +3519,7 @@ const TOOLS = [
   ]],
   ['Forms & signing', [
     ['i-sign', 'Sign', 'Draw, type or upload your signature.', () => { setTool('sign'); openSign(); }],
+    ['i-send', 'Request signatures', 'Add fields for other people to sign, then send the file to them.', () => startRequest()],
     ['i-form', 'Fill forms', 'Type into the blue form boxes on the page.', () => {
       const has = S.sources.some(s => s.hasFields);
       status(has ? 'Click a blue box on the page and type. Your answers are saved in the PDF.' : 'This PDF has no fillable fields. Use Add text to type on it instead.', !has);
@@ -3599,6 +3728,408 @@ if (window.__PDF_PRELOAD) (async () => {
   } catch (e) { console.error(e); status(`Could not open "${pl.name}": ${e.message || e}`, true); }
   offerRecovery();
 })();
+
+/* ---------- signing requests: get other people to sign ----------
+   There is no server. The sender places fields and saves a copy with a small "signing packet" stored inside
+   the PDF (who fills which field, in what order, and a history). Each person opens that file here, fills in
+   their fields, saves and passes the file on. Their part is drawn into the page for good; the fields of
+   people still to sign stay as real form fields, so other PDF readers can fill them too. When the last
+   person signs, a summary page is added at the end. */
+const SFK = { sign: 'Signature', initials: 'Initials', date: 'Date signed', name: 'Full name', text: 'Text', check: 'Checkbox' };
+const SF_SIZE = { sign: [160, 42], initials: [64, 34], date: [100, 22], name: [160, 22], text: [160, 22], check: [16, 16] };
+const SF_OPTIONAL = new Set(['text', 'check']);
+const PACKET_KEY = 'PDFEditorSigning';
+S.req = null; S.sfKind = 'sign'; S.sfSigner = 0; S.sigTarget = null;
+
+const signerColour = k => SRC_COLOURS[k % SRC_COLOURS.length];
+const signerName = k => { const s = S.req && S.req.signers[k]; return (s && s.name.trim()) || `Signer ${k + 1}`; };
+const myName = () => { try { return localStorage.getItem('pdfEditorMyName') || ''; } catch (e) { return ''; } };
+const fmtWhen = iso => { try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
+const slugName = s => (s || '').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9-]+/g, '') || 'signer';
+
+function readPacket(doc) {
+  try {
+    const v = doc.getInfoDict().lookup(PDFLib.PDFName.of(PACKET_KEY));
+    if (!v || !v.decodeText) return null;
+    const pk = JSON.parse(v.decodeText());
+    return pk && pk.app === 'pdf-editor-signing' && Array.isArray(pk.fields) && Array.isArray(pk.signers) ? pk : null;
+  } catch (e) { return null; }
+}
+function writePacket(doc, pk) { doc.getInfoDict().set(PDFLib.PDFName.of(PACKET_KEY), PDFHexString.fromText(JSON.stringify(pk))); }
+async function sha256Hex(bytes) {
+  try { const h = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { return ''; }
+}
+
+/* ----- preparing a request ----- */
+function reqDefaults() {
+  if (!S.req) S.req = { title: baseName(), from: myName(), order: true, signers: [{ name: '', email: '' }] };
+  return S.req;
+}
+function startRequest() {
+  if (!needDoc()) return;
+  if (SG.pk) { status('This file is already a signing request. Fill in your fields with the bar above the pages.', true); return; }
+  const fresh = !S.req; reqDefaults(); setTool('sfield');
+  if (fresh) openPeople();
+}
+function syncFieldBar(a) {
+  const R = reqDefaults(), sel = $('#sfSigner');
+  sel.replaceChildren(...R.signers.map((_, k) => new Option(signerName(k), k)));
+  const k = a ? a.signer : Math.min(S.sfSigner, R.signers.length - 1);
+  sel.value = k; sel.style.borderColor = signerColour(k);
+  const kind = a ? a.kind : S.sfKind;
+  document.querySelectorAll('#sfKinds [data-sf]').forEach(b => b.classList.toggle('on', b.dataset.sf === kind));
+  $('#sfSend').hidden = !!a; $('#sfPeople').hidden = !!a;
+}
+$('#sfSigner').onchange = () => {
+  const k = +$('#sfSigner').value, f = S.tool === 'select' ? findAnnot(S.sel) : null;
+  if (f && f.a.type === 'sfield') { pushHistory(); f.a.signer = k; renderOverlay(f.i); select(f.a.id); }
+  else { S.sfSigner = k; syncFieldBar(null); }
+};
+document.querySelectorAll('#sfKinds [data-sf]').forEach(b => b.addEventListener('click', () => {
+  const f = S.tool === 'select' ? findAnnot(S.sel) : null;
+  if (f && f.a.type === 'sfield') {
+    pushHistory(); const [w, h] = SF_SIZE[b.dataset.sf]; f.a.kind = b.dataset.sf;
+    if (f.a.kind === 'check' || f.a.h < h * 0.6) { f.a.w = w; f.a.h = h; }
+    renderOverlay(f.i); select(f.a.id);
+  } else { S.sfKind = b.dataset.sf; syncFieldBar(null); }
+}));
+$('#sfPeople').onclick = () => openPeople();
+$('#sfSend').onclick = () => openSend();
+
+function peopleRow(p, k) {
+  const r = document.createElement('div'); r.className = 'rqrow';
+  r.innerHTML = '<span class="num"></span><span class="dot"></span><input class="inp nm" placeholder="Full name" autocomplete="off">'
+    + '<input class="inp em" type="email" placeholder="Email (optional)" autocomplete="off"><button type="button" class="btn icon" title="Remove" aria-label="Remove this signer"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>';
+  r.querySelector('.num').textContent = k + 1 + '.'; r.querySelector('.dot').style.background = signerColour(k);
+  r.querySelector('.nm').value = p.name; r.querySelector('.em').value = p.email;
+  return r;
+}
+function renderPeople(list) {
+  const box = $('#rqPeople');
+  box.replaceChildren(...list.map(peopleRow));
+  box.querySelectorAll('.rqrow').forEach((r, k) => {
+    const b = r.querySelector('button'); b.hidden = list.length < 2;
+    b.onclick = () => { const cur = readPeople(); cur.splice(k, 1); box.dataset.removed = (box.dataset.removed ? box.dataset.removed + ',' : '') + k; renderPeople(cur); };
+  });
+}
+const readPeople = () => [...document.querySelectorAll('#rqPeople .rqrow')].map(r => ({ name: r.querySelector('.nm').value.trim(), email: r.querySelector('.em').value.trim() }));
+function openPeople() {
+  const R = reqDefaults();
+  $('#rqTitle').value = R.title; $('#rqFrom').value = R.from; $('#rqOrder').checked = R.order;
+  $('#rqPeople').dataset.removed = '';
+  renderPeople(R.signers.map(s => ({ ...s })));
+  $('#peopleDlg').showModal();
+  const first = $('#rqPeople .nm'); if (first && !first.value) first.focus();
+}
+$('#rqAdd').onclick = () => {
+  const cur = readPeople(); if (cur.length >= 10) { status('Up to 10 signers.', true); return; }
+  cur.push({ name: '', email: '' }); renderPeople(cur); const all = document.querySelectorAll('#rqPeople .nm'); all[all.length - 1].focus();
+};
+$('#rqOk').onclick = () => {
+  const R = reqDefaults(), list = readPeople();
+  const empty = [...document.querySelectorAll('#rqPeople .nm')].find(el => !el.value.trim());
+  if (empty) { empty.style.borderColor = 'var(--danger)'; empty.focus(); return; }
+  // Fields of people who were removed go to the first signer; everyone after them moves up one place.
+  const removed = ($('#rqPeople').dataset.removed || '').split(',').filter(Boolean).map(Number);
+  if (removed.length) {
+    const map = R.signers.map((_, k) => k);   // map[new position] = old position
+    for (const k of removed) map.splice(k, 1);
+    const newIndex = old => { const k = map.indexOf(old); return k < 0 ? 0 : k; };
+    pushHistory();
+    for (const p of S.pages) for (const a of p.annots) if (a.type === 'sfield') a.signer = newIndex(a.signer);
+  }
+  R.signers = list; R.title = $('#rqTitle').value.trim() || baseName(); R.from = $('#rqFrom').value.trim(); R.order = $('#rqOrder').checked;
+  try { if (R.from) localStorage.setItem('pdfEditorMyName', R.from); } catch (e) { /* storage unavailable */ }
+  S.sfSigner = Math.min(S.sfSigner, list.length - 1);
+  $('#peopleDlg').close();
+  for (let i = 0; i < S.pages.length; i++) renderOverlay(i);
+  showProps();
+  status('Now pick a field type and click on the page where it should go.');
+};
+
+const allFields = () => S.pages.flatMap((p, i) => p.annots.filter(a => a.type === 'sfield').map(a => ({ a, i })));
+function openSend() {
+  const R = reqDefaults(), fs = allFields();
+  if (!fs.length) { status('Add at least one field first: pick a field type, then click on the page.', true); return; }
+  const lines = R.signers.map((s, k) => {
+    const mine = fs.filter(f => f.a.signer === k), counts = {};
+    for (const f of mine) counts[f.a.kind] = (counts[f.a.kind] || 0) + 1;
+    const what = Object.entries(counts).map(([kd, n]) => `${n} ${SFK[kd].toLowerCase()}${n > 1 ? ' fields' : ''}`).join(', ');
+    return `<div><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${signerColour(k)};margin-right:6px"></span>`
+      + `<b></b> ${mine.length ? '' : '<span style="color:var(--danger)">has no fields yet</span>'}<span class="w"></span></div>`;
+  });
+  $('#sdSummary').innerHTML = lines.join('');
+  $('#sdSummary').querySelectorAll('div').forEach((d, k) => {
+    d.querySelector('b').textContent = `${R.order ? k + 1 + '. ' : ''}${signerName(k)}`;
+    const mine = fs.filter(f => f.a.signer === k), counts = {};
+    for (const f of mine) counts[f.a.kind] = (counts[f.a.kind] || 0) + 1;
+    d.querySelector('.w').textContent = mine.length ? ': ' + Object.entries(counts).map(([kd, n]) => `${n} × ${SFK[kd].toLowerCase()}`).join(', ') : '';
+  });
+  $('#sdName').value = baseName().replace(/-(edited|for-signing)$/i, '') + '-for-signing';
+  $('#sendDlg').showModal(); $('#sdName').select();
+}
+$('#sdGo').onclick = async () => {
+  const R = reqDefaults(), fs = allFields();
+  const idle = R.signers.findIndex((_, k) => !fs.some(f => f.a.signer === k));
+  if (idle >= 0) { status(`${signerName(idle)} has no fields. Add one for them, or remove them under Signers.`, true); return; }
+  if (S.pages.some(isRedacted)) { status('Save the redacted copy first, open it, then prepare it for signing.', true); return; }
+  const name = ($('#sdName').value.trim() || baseName() + '-for-signing').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
+  S.saving = true; $('#sendDlg').close();
+  const res = await writePdf(name, buildRequestPdf);
+  S.saving = false;
+  if (!res) return;
+  S.dirty = false; await reopenBytes(res.bytes, name);
+  const first = SG.pk && SG.pk.signers[SG.who];
+  status(`Saved "${name}". Send it to ${first ? first.name : 'the first signer'}${first && first.email ? ' (' + first.email + ')' : ''}. If that is you, sign now.`);
+};
+
+async function buildRequestPdf() {
+  const R = reqDefaults(), fields = [];
+  return buildPdf(null, {
+    onPage: (page, p, info, i, ctx) => {
+      for (const a of p.annots) {
+        if (a.type !== 'sfield') continue;
+        const [x1, y1] = info.vp.convertToPdfPoint(a.x, a.y), [x2, y2] = info.vp.convertToPdfPoint(a.x + a.w, a.y + a.h);
+        const rect = [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)].map(v => +v.toFixed(2));
+        fields.push({ id: a.id, page: i, kind: a.kind, signer: a.signer, rect, done: false });
+        // Also a real form field, so the document can be filled in other PDF readers.
+        try {
+          const form = ctx.out.getForm(), nm = 'esign.' + a.id;
+          const o = { x: rect[0], y: rect[1], width: rect[2] - rect[0], height: rect[3] - rect[1], borderWidth: 0 };
+          if (a.kind === 'check') form.createCheckBox(nm).addToPage(page, o);
+          else form.createTextField(nm).addToPage(page, o);
+        } catch (e) { if (!ctx.warnings.includes('some form fields')) ctx.warnings.push('some form fields'); }
+      }
+    },
+    post: out => {
+      const now = new Date().toISOString();
+      writePacket(out, { app: 'pdf-editor-signing', v: 1, id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
+        title: R.title || baseName(), from: R.from || '', created: now, order: !!R.order,
+        signers: R.signers.map(s => ({ name: s.name, email: s.email || '' })), fields,
+        log: [{ what: 'sent', who: R.from || '', at: now }] });
+    },
+  });
+}
+async function reopenBytes(bytes, name) {
+  S.dirty = false;
+  await openFiles([new File([bytes], name, { type: 'application/pdf' })], false);
+}
+
+/* ----- signing a request someone sent ----- */
+const pendingOf = (pk, k) => pk.fields.filter(f => !f.done && f.signer === k);
+function nextSigner(pk) { for (let k = 0; k < pk.signers.length; k++) if (pendingOf(pk, k).length) return k; return -1; }
+function fillOf(f) {
+  for (let i = 0; i < S.pages.length; i++) { const a = S.pages[i].annots.find(x => x.sf === f.id); if (a) return { a, i }; }
+  return null;
+}
+function setupSigning() {
+  const src = S.sources.length === 1 ? S.sources[0] : null, pk = src && src.req;
+  SG.pk = pk && pk.fields.some(f => !f.done) ? pk : null;
+  SG.who = SG.pk ? nextSigner(SG.pk) : -1;
+  if (SG.pk && S.tool === 'sfield') setTool('select');
+  renderSignBar();
+  for (let i = 0; i < S.pages.length; i++) renderOverlay(i);
+}
+function fieldBox(f) {
+  const i = S.pages.findIndex(p => p.src === 0 && p.idx === f.page);
+  if (i < 0 || !S.pages[i]._vp) return null;
+  const [x1, y1, x2, y2] = S.pages[i]._vp.convertToViewportRectangle(f.rect);
+  return { i, x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+}
+function sfxEl(f, i) {
+  const b = fieldBox(f), z = S.zoom, mine = f.signer === SG.who, el = document.createElement('div');
+  el.className = 'sfx' + (mine ? ' mine' : ''); el.dataset.f = f.id;
+  const who = (SG.pk.signers[f.signer] || {}).name || `Signer ${f.signer + 1}`;
+  el.textContent = f.kind === 'check' ? '' : mine ? SFK[f.kind] + (SF_OPTIONAL.has(f.kind) ? ' (optional)' : '') : 'For ' + who;
+  el.title = mine ? `Click to fill: ${SFK[f.kind]}` : `${SFK[f.kind]} for ${who}`;
+  Object.assign(el.style, { left: b.x * z + 'px', top: b.y * z + 'px', width: b.w * z + 'px', height: b.h * z + 'px',
+                            fontSize: Math.max(5, Math.min(11, b.h * 0.45)) * z + 'px' });
+  if (mine) el.addEventListener('click', e => { e.stopPropagation(); fillField(f); });
+  el.addEventListener('pointerdown', e => e.stopPropagation());
+  return el;
+}
+const sigTargetFor = f => { const b = fieldBox(f); return b ? { f, box: b, i: b.i } : null; };
+function fillField(f) {
+  const t = sigTargetFor(f); if (!t) return;
+  if (f.kind === 'sign' || f.kind === 'initials') { S.sigTarget = t; openSign(f.kind); return; }
+  const p = S.pages[t.i], box = t.box, nm = (SG.pk.signers[f.signer] || {}).name || '';
+  pushHistory();
+  if (f.kind === 'check') {
+    const s = Math.min(box.w, box.h);
+    p.annots.push({ id: nid(), type: 'check', sf: f.id, x: box.x + (box.w - s) / 2, y: box.y + (box.h - s) / 2, w: s, h: s, color: '#111827' });
+  } else {
+    const text = f.kind === 'date' ? new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : f.kind === 'name' ? nm : '';
+    const size = Math.max(6, Math.min(12, box.h * 0.62));
+    const a = { id: nid(), type: 'text', sf: f.id, x: box.x + 2, y: box.y + (box.h - size * 1.2) / 2, text, font: 'Helvetica', bold: false, italic: false, size, color: '#111827' };
+    p.annots.push(a);
+    if (!text) { S.fresh.add(a.id); renderOverlay(t.i); renderSignBar(); focusText(a.id); return; }
+  }
+  renderOverlay(t.i); afterFill();
+}
+async function useSigFor(t, dataUrl) {
+  const id = await registerImage(dataUrl), rec = S.images[id], box = t.box;
+  const k = Math.min((box.w - 2) / rec.w, (box.h - 2) / rec.h), w = rec.w * k, h = rec.h * k;
+  pushHistory();
+  S.pages[t.i].annots.push({ id: nid(), type: 'image', sf: t.f.id, img: id, x: box.x + 1, y: box.y + (box.h - h) / 2, w, h });
+  renderOverlay(t.i); afterFill();
+}
+const myOpen = () => SG.pk ? pendingOf(SG.pk, SG.who).filter(f => !fillOf(f)) : [];
+function afterFill() {
+  renderSignBar();
+  const left = myOpen().filter(f => !SF_OPTIONAL.has(f.kind));
+  if (left.length) goField(left[0]);
+  else status('All your fields are filled. Click "Finish and save" when you are ready.');
+}
+function goField(f) {
+  const b = fieldBox(f); if (!b) return;
+  const el = document.querySelector(`.sfx[data-f="${f.id}"]`);
+  if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+  else scrollToPage(b.i);
+}
+function renderSignBar() {
+  const bar = $('#signBar'), src = S.sources.length === 1 ? S.sources[0] : null, pk = src && src.req;
+  bar.hidden = !pk || !S.pages.length;
+  if (bar.hidden) return;
+  const done = !SG.pk;
+  bar.classList.toggle('done', done);
+  $('#sbWhoRow').hidden = $('#sbLeft').hidden = $('#sbNext').hidden = $('#sbFinish').hidden = done;
+  $('#sbMail').hidden = true;
+  if (done) {
+    const end = [...pk.log].reverse().find(l => l.what === 'completed');
+    $('#sbTitle').textContent = `"${pk.title}" is signed by everyone`;
+    $('#sbSub').textContent = (end ? `Completed ${fmtWhen(end.at)}. ` : '') + 'The signing summary is on the last page.';
+    return;
+  }
+  const waiting = pk.signers.map((s, k) => ({ s, k })).filter(x => pendingOf(pk, x.k).length);
+  $('#sbTitle').textContent = `Signing request${pk.from ? ' from ' + pk.from : ''}: "${pk.title}"`;
+  $('#sbSub').textContent = 'Still to sign: ' + waiting.map(x => x.s.name).join(', ') + (pk.order ? ' (in this order)' : '');
+  const nx = nextSigner(pk), sel = $('#sbWho');
+  sel.replaceChildren(...waiting.map(x => { const o = new Option(x.s.name, x.k); o.disabled = pk.order && x.k !== nx; return o; }));
+  sel.value = SG.who;
+  const mine = pendingOf(pk, SG.who), open = mine.filter(f => !fillOf(f));
+  const req = open.filter(f => !SF_OPTIONAL.has(f.kind)).length;
+  $('#sbLeft').textContent = req ? `${req} required field${req > 1 ? 's' : ''} left` : open.length ? 'Only optional fields left' : 'All fields filled';
+  $('#sbNext').disabled = !open.length;
+  const em = (pk.signers[SG.who] || {}).email;
+  if (em && !mine.some(f => fillOf(f))) {
+    const subj = `Please sign: ${pk.title}`, body = `Hi ${pk.signers[SG.who].name},\n\nPlease open the attached PDF in PDF Editor, fill in your fields, save it and send it back.\n\nThanks`;
+    $('#sbMail').href = `mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    $('#sbMail').hidden = false; $('#sbMail').title = `Opens your email program, addressed to ${em}. Attach the saved file yourself.`;
+  }
+}
+$('#sbWho').onchange = () => { SG.who = +$('#sbWho').value; renderSignBar(); for (let i = 0; i < S.pages.length; i++) renderOverlay(i); };
+$('#sbNext').onclick = () => { const o = myOpen(); const r = o.filter(f => !SF_OPTIONAL.has(f.kind)); if (o.length) goField((r.length ? r : o)[0]); };
+$('#sbHist').onclick = () => openHistory();
+$('#sbFinish').onclick = () => openFinish();
+
+function pagesUntouched() {
+  return S.sources.length === 1 && S.pages.length === S.sources[0].pdf.numPages && S.pages.every((p, i) => p.src === 0 && p.idx === i) && !S.pages.some(isRedacted);
+}
+function missingFields() { return myOpen().filter(f => !SF_OPTIONAL.has(f.kind)); }
+function openFinish() {
+  const pk = SG.pk; if (!pk) return;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const miss = missingFields();
+  if (miss.length) { status(`${miss.length} required field${miss.length > 1 ? 's are' : ' is'} still empty.`, true); goField(miss[0]); return; }
+  if (!pagesUntouched()) { status('Pages were added, moved, deleted or redacted. Undo those page changes before you finish signing.', true); return; }
+  const me = pk.signers[SG.who], rest = pk.signers.filter((_, k) => k !== SG.who && pendingOf(pk, k).length);
+  $('#fnText').textContent = `You are signing "${pk.title}" as ${me.name}. `
+    + (rest.length ? `After you save, send the new file to ${rest[0].name}${rest[0].email ? ' (' + rest[0].email + ')' : ''}.`
+                   : 'You are the last person to sign, so a signing summary page is added at the end.');
+  $('#fnName').value = baseName().replace(/-(for-signing|signed.*)$/i, '') + (rest.length ? '-signed-' + slugName(me.name) : '-signed');
+  $('#fnAgree').checked = false;
+  $('#finishDlg').showModal();
+}
+$('#fnGo').onclick = async () => {
+  if (!$('#fnAgree').checked) {
+    $('#fnAgree').closest('label').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 240 });
+    return;
+  }
+  const k = SG.who, name = ($('#fnName').value.trim() || baseName() + '-signed').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
+  S.saving = true; $('#finishDlg').close();
+  const res = await writePdf(name, () => buildSignedPdf(k));
+  S.saving = false;
+  if (!res) return;
+  await reopenBytes(res.bytes, name);
+  const pk = S.sources[0] && S.sources[0].req, nx = pk && SG.pk ? pk.signers[SG.who] : null;
+  status(nx ? `Signed and saved as "${name}". Now send it to ${nx.name}${nx.email ? ' (' + nx.email + ')' : ''}.`
+            : `Signed and saved as "${name}". Everyone has signed; send the final copy to everyone who needs it.`);
+};
+
+async function buildSignedPdf(k) {
+  const src = S.sources[0], pk = JSON.parse(JSON.stringify(src.req)), me = pk.signers[k];
+  const fp = await sha256Hex(src.bytes);
+  return buildPdf(null, {
+    post: async (out, ctx) => {
+      let form = null; try { form = out.getForm(); } catch (e) { /* no form */ }
+      for (const f of pk.fields) {
+        if (f.signer !== k || f.done) continue;
+        f.done = true; f.filled = !!fillOf(f);
+        try { if (form) form.removeField(form.getField('esign.' + f.id)); } catch (e) { /* already gone */ }
+      }
+      const now = new Date().toISOString();
+      let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* unknown */ }
+      pk.log.push({ what: 'signed', who: me.name, email: me.email || '', at: now, tz, fp });
+      if (!pk.fields.some(f => !f.done)) { pk.log.push({ what: 'completed', at: now }); await addSummaryPage(out, pk, ctx); }
+      writePacket(out, pk);
+    },
+  });
+}
+
+// The last page of a fully signed document: who signed, when, and the fingerprint of the copy each person received.
+async function addSummaryPage(out, pk, ctx) {
+  const sz = out.getPage(0).getSize(), W = sz.width > sz.height ? 612 : sz.width, H = sz.width > sz.height ? 792 : sz.height;
+  const reg = await ctx.font('Helvetica'), bold = await ctx.font('HelveticaBold');
+  const ink = rgb(0.12, 0.14, 0.17), mute = rgb(0.42, 0.45, 0.5), L = 56, R = W - 56;
+  let page = out.addPage([W, H]), y = H - 70;
+  const need = h => { if (y - h < 60) { page = out.addPage([W, H]); y = H - 60; } };
+  const text = (s, o = {}) => {
+    const font = o.font || reg, size = o.size || 10;
+    const words = encodable(font, String(s), ctx.warnings).split(/\s+/), lines = [];
+    let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (font.widthOfTextAtSize(t, size) > R - (o.x || L) && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur);
+    for (const ln of lines) { need(size * 1.4); page.drawText(ln, { x: o.x || L, y, size, font, color: o.color || ink }); y -= size * 1.4; }
+  };
+  text('Signing summary', { font: bold, size: 20 }); y -= 6;
+  text(`Document: ${pk.title}`, { size: 11 });
+  const sent = pk.log.find(l => l.what === 'sent');
+  text(`Sent${pk.from ? ' by ' + pk.from : ''} on ${fmtWhen(pk.created || (sent && sent.at))}. Request ID ${pk.id}.`, { color: mute });
+  const end = [...pk.log].reverse().find(l => l.what === 'completed');
+  if (end) text(`Completed on ${fmtWhen(end.at)}.`, { color: mute });
+  y -= 8; need(20); page.drawLine({ start: { x: L, y }, end: { x: R, y }, thickness: 0.6, color: rgb(0.8, 0.82, 0.85) }); y -= 20;
+  pk.signers.forEach((s, k) => {
+    const ev = [...pk.log].reverse().find(l => l.what === 'signed' && l.who === s.name);
+    const mine = pk.fields.filter(f => f.signer === k), filled = mine.filter(f => f.filled).length;
+    need(70);
+    text(`${k + 1}. ${s.name}${s.email ? '  <' + s.email + '>' : ''}`, { font: bold, size: 12 });
+    text(ev ? `Signed ${fmtWhen(ev.at)}${ev.tz ? ' (' + ev.tz + ')' : ''}  ·  ${ev.at}` : 'Not signed', { x: L + 14 });
+    text(`Fields filled: ${filled} of ${mine.length}`, { x: L + 14 });
+    if (ev && ev.fp) text(`Fingerprint (SHA-256) of the copy they signed: ${ev.fp.replace(/(.{8})/g, '$1 ').trim()}`, { x: L + 14, size: 8.5, color: mute });
+    y -= 10;
+  });
+  y -= 6;
+  text('This page was added by PDF Editor, a free program that works offline on each signer\'s own computer. Each signature is a picture '
+     + 'the signer drew, typed or uploaded, and each person agreed to sign electronically before saving. Signers\' identities were not '
+     + 'checked by anyone. The fingerprints let anyone holding an earlier copy of this file confirm it is the exact file that person signed.', { size: 8.5, color: mute });
+}
+
+function openHistory() {
+  const src = S.sources[0], pk = src && src.req; if (!pk) return;
+  const items = pk.log.map(l => {
+    const li = document.createElement('li'), b = document.createElement('b'), sm = document.createElement('small');
+    if (l.what === 'sent') b.textContent = `Sent${l.who ? ' by ' + l.who : ''}`;
+    else if (l.what === 'signed') b.textContent = `Signed by ${l.who}${l.email ? ' (' + l.email + ')' : ''}`;
+    else b.textContent = 'Everyone has signed';
+    sm.textContent = fmtWhen(l.at) + (l.tz ? ' · ' + l.tz : '') + (l.fp ? ' · fingerprint ' + l.fp.slice(0, 16) + '…' : '');
+    li.append(b, sm); return li;
+  });
+  const waiting = pk.signers.filter((_, k) => pendingOf(pk, k).length);
+  if (waiting.length) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = 'Waiting for ' + waiting.map(s => s.name).join(', '); li.append(b); items.push(li); }
+  $('#histList').replaceChildren(...items);
+  $('#histDlg').showModal();
+}
 
 /* ---------- built-in self-test: open index.html?selftest=1 ---------- */
 if (new URLSearchParams(location.search).has('selftest')) (async () => {
@@ -3849,6 +4380,61 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
       const t0 = performance.now(); await printDoc();
       ok('print again reuses pictures', printed === 3 && performance.now() - t0 < 400, Math.round(performance.now() - t0) + 'ms');
     } finally { window.print = realPrint; $('#printArea').replaceChildren(); }
+
+    // Signing requests: fields for two people in order, then each one signs in turn.
+    {
+      const dc = await PDFDocument.create(), hf = await dc.embedFont(StandardFonts.Helvetica);
+      dc.addPage([612, 792]).drawText('Service agreement', { x: 72, y: 720, size: 18, font: hf });
+      S.dirty = false;
+      await openFiles([new File([await dc.save()], 'contract.pdf', { type: 'application/pdf' })], false);
+      S.req = { title: 'Service agreement', from: 'Pat Sender', order: true,
+                signers: [{ name: 'Alex Morgan', email: 'alex@example.com' }, { name: 'Sam Lee', email: '' }] };
+      const mk = (kind, signer, x, y) => { const [w, h] = SF_SIZE[kind]; S.pages[0].annots.push({ id: nid(), type: 'sfield', kind, signer, x, y, w, h }); };
+      mk('sign', 0, 72, 500); mk('date', 0, 300, 510); mk('initials', 1, 72, 600); mk('name', 1, 200, 606); mk('check', 1, 420, 608);
+      renderOverlay(0);
+      ok('signing fields drawn while preparing', document.querySelectorAll('.an.sfield').length === 5);
+      const sent = await buildRequestPdf();
+      const sentForm = (await PDFDocument.load(sent.bytes)).getForm().getFields().filter(f => f.getName().startsWith('esign.')).length;
+      ok('signing fields are real form fields for other readers', sentForm === 5, String(sentForm));
+      await reopenBytes(sent.bytes, 'contract-for-signing.pdf');
+      const pk1 = S.sources[0].req;
+      ok('signing request read back from the file', !!pk1 && pk1.fields.length === 5 && pk1.signers.length === 2 && SG.who === 0,
+         pk1 ? `${pk1.fields.length} fields, who=${SG.who}` : 'none');
+      ok('own fields not shown as plain form boxes', !(S.sources[0].fields[0] || []).length);
+      ok('signing bar shows the first signer', !$('#signBar').hidden && document.querySelectorAll('.sfx.mine').length === 2
+         && document.querySelectorAll('.sfx:not(.mine)').length === 3 && $('#sbWho').options[1] && $('#sbWho').options[1].disabled,
+         `${document.querySelectorAll('.sfx.mine').length}/${document.querySelectorAll('.sfx').length}`);
+      ok('finish is blocked until required fields are filled', missingFields().length === 2);
+      const sc = document.createElement('canvas'); sc.width = 300; sc.height = 90; const sg = sc.getContext('2d');
+      sg.strokeStyle = '#1e3a8a'; sg.lineWidth = 6; sg.beginPath(); sg.moveTo(10, 70); sg.bezierCurveTo(80, -20, 120, 120, 290, 30); sg.stroke();
+      const sigUrl = sc.toDataURL('image/png');
+      fillField(pk1.fields.find(f => f.kind === 'date'));
+      await useSigFor(sigTargetFor(pk1.fields.find(f => f.kind === 'sign')), sigUrl);
+      ok('first signer filled', missingFields().length === 0 && document.querySelectorAll('.sfx.mine').length === 0);
+      const s1 = await buildSignedPdf(0);
+      await reopenBytes(s1.bytes, 'contract-signed-alex.pdf');
+      const pk2 = S.sources[0].req, ev = pk2 && pk2.log.find(l => l.what === 'signed');
+      const left2 = (await PDFDocument.load(s1.bytes)).getForm().getFields().filter(f => f.getName().startsWith('esign.')).length;
+      ok('after the first signer: history, fingerprint, next person', !!ev && ev.who === 'Alex Morgan' && /^[0-9a-f]{64}$/.test(ev.fp)
+         && SG.who === 1 && left2 === 3, `who=${SG.who} left=${left2} fp=${ev && ev.fp.length}`);
+      const t1 = (await (await (await openPdf(s1.bytes.slice()).promise).getPage(1)).getTextContent()).items.map(t => t.str).join(' ');
+      ok('first signature and date are in the page', t1.includes(String(new Date().getFullYear())) && (await PDFDocument.load(s1.bytes)).getPageCount() === 1);
+      fillField(pk2.fields.find(f => f.kind === 'name'));
+      fillField(pk2.fields.find(f => f.kind === 'check'));
+      await useSigFor(sigTargetFor(pk2.fields.find(f => f.kind === 'initials')), sigUrl);
+      ok('second signer filled', missingFields().length === 0);
+      const s2 = await buildSignedPdf(1);
+      await reopenBytes(s2.bytes, 'contract-signed.pdf');
+      const lib2 = await PDFDocument.load(s2.bytes), pdf2 = await openPdf(s2.bytes.slice()).promise;
+      const sumTxt = (await (await pdf2.getPage(2)).getTextContent()).items.map(t => t.str).join(' ');
+      const p1Txt = (await (await pdf2.getPage(1)).getTextContent()).items.map(t => t.str).join(' ');
+      ok('everyone signed: summary page added, no signing fields left', lib2.getPageCount() === 2
+         && lib2.getForm().getFields().filter(f => f.getName().startsWith('esign.')).length === 0
+         && sumTxt.includes('Signing summary') && sumTxt.includes('Alex Morgan') && sumTxt.includes('Sam Lee') && p1Txt.includes('Sam Lee'),
+         `pages=${lib2.getPageCount()}`);
+      ok('signing bar shows completed', !$('#signBar').hidden && $('#signBar').classList.contains('done') && !SG.pk);
+      await pdf2.destroy();
+    }
 
     // Show the saved result in the editor so a screenshot proves what the output looks like.
     S.dirty = false;

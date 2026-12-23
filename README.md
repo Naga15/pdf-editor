@@ -40,7 +40,7 @@ Download this repository (green **Code** button > **Download ZIP**), unzip it, a
 
 ## How to use it
 
-1. The start screen has **Open PDF**, **Combine several PDFs**, shortcuts straight to a task (edit text, sign, merge, annotate, pictures to PDF) and your **Recent files**. You can also drag a PDF onto the window.
+1. The start screen has **Open PDF**, **Combine several PDFs**, shortcuts straight to a task (edit text, sign, get signatures, merge, annotate, pictures to PDF) and your **Recent files**. You can also drag a PDF onto the window.
 2. The left panel shows every page, including what you have added to it. Click a thumbnail to jump to it, drag thumbnails to reorder pages, Ctrl+click or Shift+click to pick several, and right-click for page actions, including **Print this page**. **Organize** opens a big grid of the pages for reordering, rotating, duplicating, extracting and deleting, with each merged file shown in its own colour.
 3. Pick a tool from the second row. The bar underneath shows that tool's settings:
    - **Select**: click anything you added to move it, resize it from the corner, or right-click it to duplicate, copy, delete or change its stacking order. Drag across the page's own text to select it: Ctrl+C copies it, and right-clicking the selection can highlight, underline or strike it through. Ctrl+A selects all the text on the page.
@@ -73,7 +73,14 @@ Download this repository (green **Code** button > **Download ZIP**), unzip it, a
    - **Close document** goes back to the start screen.
 
    Several files go into a folder you choose.
-7. Click **Save**. Choose the file name, all pages, the current page or a range. You can also choose to flatten form fields or remove the document properties (title, author and hidden metadata). The edited copy is always a new file; your original is not changed. The dot next to the file name turns orange while there are unsaved changes. **Print** (Ctrl+P) prints exactly what Save would produce.
+7. **Get signatures from other people** (start screen, or **All tools → Request signatures**). There is no account and no server: the file itself carries the request.
+   - Under **Signers…**, list who needs to sign, optionally with their email, and whether they must sign in order.
+   - Pick a person and a field type (**Signature**, **Initials**, **Date**, **Name**, **Text** or **Checkbox**), then click where it goes. Each person's fields have their own colour.
+   - **Send for signing** saves a copy that carries the fields, so other PDF readers can also fill them. You send that file yourself, by email or chat.
+   - When someone opens the file in PDF Editor, a yellow bar shows whose turn it is and takes them through their fields: the date and their name fill in with one click. **Finish and save** asks them to agree to sign electronically, then saves a new copy with their part drawn into the page for good, ready to pass to the next person. **Write email** opens your email program addressed to the next signer; you attach the file.
+   - When the last person signs, a **Signing summary** page is added at the end: who signed, when, and a fingerprint (SHA-256) of the exact copy each person received. **History** in the bar shows the same.
+   - This records who said they signed and when. Nobody checks the signers' identities, so for contracts where proof of identity matters, use a service that verifies it.
+8. Click **Save**. Choose the file name, all pages, the current page or a range. You can also choose to flatten form fields or remove the document properties (title, author and hidden metadata). The edited copy is always a new file; your original is not changed. The dot next to the file name turns orange while there are unsaved changes. **Print** (Ctrl+P) prints exactly what Save would produce.
 
 Shortcuts:
 

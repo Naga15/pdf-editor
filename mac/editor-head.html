@@ -95,6 +95,23 @@
   #pgNum::-webkit-inner-spin-button { display: none; }
   #pgTot { padding: 0 9px 0 3px; font-size: 13px; color: var(--muted); border-right: 1px solid var(--line); height: 100%; display: flex; align-items: center; background: var(--field); }
   .file .dot.unsaved { background: #f59e0b; }
+  /* ---- tabs: one per open PDF ---- */
+  #tabbar { display: flex; align-items: flex-end; gap: 2px; padding: 5px 8px 0; background: var(--bg); border-bottom: 1px solid var(--line);
+            flex: none; height: 38px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  #tabbar[hidden] { display: none; }
+  .tab { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 5px 0 12px; min-width: 110px; max-width: 230px; flex: 0 1 auto;
+         border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; }
+  .tab:hover { background: var(--hover); color: var(--ink); }
+  .tab.on { background: var(--panel); border-color: var(--line); color: var(--ink); font-weight: 600; height: 33px; margin-bottom: -1px; }
+  .tab .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .tab .tdot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex: none; }
+  .tab .x { border: 0; background: transparent; width: 22px; height: 22px; padding: 0; border-radius: 5px; flex: none;
+            display: grid; place-items: center; color: var(--muted); font-size: 16px; line-height: 1; }
+  .tab .x:hover { background: var(--line); color: var(--ink); }
+  #tabNew { border: 0; background: transparent; width: 30px; height: 30px; padding: 0; margin: 0 0 2px 2px; border-radius: 7px;
+            font-size: 19px; line-height: 1; color: var(--muted); flex: none; }
+  #tabNew:hover { background: var(--hover); color: var(--ink); }
+  body.has-tabs #home { top: 38px; }
   #tools .btn { padding: 0 10px; }
   @media (max-width: 1419px) { #tools .lbl2 { display: none; } #tools .btn:has(.lbl2) { padding: 0; width: 36px; justify-content: center; } }
   @media (max-width: 1220px) { #tools .lbl { display: none; } #tools .btn:not(.chip-check) { padding: 0; width: 36px; justify-content: center; } }
@@ -298,6 +315,7 @@
   .recent .rx:hover { background: var(--line); color: var(--ink); }
   .recent .rx svg { width: 15px; height: 15px; }
   .restore { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--line-strong); border-left: 4px solid #f59e0b; border-radius: 10px; background: var(--panel); text-align: left; }
+  .restore[hidden] { display: none; }
   .restore .rtxt { flex: 1; font-size: 14px; line-height: 1.45; }
   .restore .rtxt span { color: var(--muted); font-size: 13px; }
   .restore .btn { height: 36px; }

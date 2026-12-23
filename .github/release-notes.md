@@ -1,5 +1,12 @@
 A free PDF editor that runs entirely on your own computer. Your files are never uploaded: the editor blocks every internet connection.
 
+**New in 1.2**
+
+- **Tabs.** Open several PDFs in one window, each in its own tab, as in a browser. Each tab keeps its own edits and undo history, and closing a tab with unsaved changes asks first. Combine several PDFs into one document with **Combine several PDFs** or **Add PDF**.
+- **One window on Windows.** A PDF opened from File Explorer joins the editor window that is already open, as a new tab, with unsaved changes kept.
+- **Unsaved work is kept for each tab,** so the start screen can restore every document after the window was closed.
+- Fixed: the start screen no longer shows an empty "Unsaved work found" box.
+
 **New in 1.1**
 
 - **Get signatures from other people.** Add signature, initials, date and other fields for each person, in order. The file carries the request, with no account or server. A signing summary page is added when everyone has signed.

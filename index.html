@@ -95,6 +95,23 @@
   #pgNum::-webkit-inner-spin-button { display: none; }
   #pgTot { padding: 0 9px 0 3px; font-size: 13px; color: var(--muted); border-right: 1px solid var(--line); height: 100%; display: flex; align-items: center; background: var(--field); }
   .file .dot.unsaved { background: #f59e0b; }
+  /* ---- tabs: one per open PDF ---- */
+  #tabbar { display: flex; align-items: flex-end; gap: 2px; padding: 5px 8px 0; background: var(--bg); border-bottom: 1px solid var(--line);
+            flex: none; height: 38px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  #tabbar[hidden] { display: none; }
+  .tab { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 5px 0 12px; min-width: 110px; max-width: 230px; flex: 0 1 auto;
+         border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; }
+  .tab:hover { background: var(--hover); color: var(--ink); }
+  .tab.on { background: var(--panel); border-color: var(--line); color: var(--ink); font-weight: 600; height: 33px; margin-bottom: -1px; }
+  .tab .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .tab .tdot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex: none; }
+  .tab .x { border: 0; background: transparent; width: 22px; height: 22px; padding: 0; border-radius: 5px; flex: none;
+            display: grid; place-items: center; color: var(--muted); font-size: 16px; line-height: 1; }
+  .tab .x:hover { background: var(--line); color: var(--ink); }
+  #tabNew { border: 0; background: transparent; width: 30px; height: 30px; padding: 0; margin: 0 0 2px 2px; border-radius: 7px;
+            font-size: 19px; line-height: 1; color: var(--muted); flex: none; }
+  #tabNew:hover { background: var(--hover); color: var(--ink); }
+  body.has-tabs #home { top: 38px; }
   #tools .btn { padding: 0 10px; }
   @media (max-width: 1419px) { #tools .lbl2 { display: none; } #tools .btn:has(.lbl2) { padding: 0; width: 36px; justify-content: center; } }
   @media (max-width: 1220px) { #tools .lbl { display: none; } #tools .btn:not(.chip-check) { padding: 0; width: 36px; justify-content: center; } }
@@ -298,6 +315,7 @@
   .recent .rx:hover { background: var(--line); color: var(--ink); }
   .recent .rx svg { width: 15px; height: 15px; }
   .restore { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--line-strong); border-left: 4px solid #f59e0b; border-radius: 10px; background: var(--panel); text-align: left; }
+  .restore[hidden] { display: none; }
   .restore .rtxt { flex: 1; font-size: 14px; line-height: 1.45; }
   .restore .rtxt span { color: var(--muted); font-size: 13px; }
   .restore .btn { height: 36px; }
@@ -542,6 +560,7 @@
   <g id="i-chat" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></g>
 </defs></svg>
 
+<nav id="tabbar" role="tablist" aria-label="Open documents" hidden></nav>
 <header>
   <div class="tb-row">
     <div class="grp">
@@ -806,7 +825,7 @@
   <div class="vbody"><div class="twrap" id="toolsList"></div></div>
 </div>
 
-<input id="fOpen" type="file" accept="application/pdf,.pdf" hidden>
+<input id="fOpen" type="file" accept="application/pdf,.pdf" multiple hidden>
 <input id="fAdd" type="file" accept="application/pdf,.pdf" multiple hidden>
 <input id="fImg" type="file" accept="image/*" hidden>
 <input id="fImgs" type="file" accept="image/*" multiple hidden>
@@ -1130,6 +1149,19 @@ const S = {
            shape: 'rect', fillOn: false, fill: '#fde68a', mark: '#dc2626', stamp: 0 },
   redo: [], picked: new Set(), clip: null, lastPick: -1,
 };
+/* ---------- tabs: several PDFs open in one window ----------
+   The document in front lives in S, so every tool works on it unchanged. Each tab behind keeps its own part of S
+   (pages, edits, undo history, file name) until it comes to the front again. Pictures (S.images) and the
+   clipboard are shared, so items can be copied from one PDF to another. */
+const DOC_KEYS = ['sources', 'pages', 'undo', 'redo', 'sel', 'picked', 'fileName', 'dirty', 'savedOnce', 'fresh', 'req', 'lastPick'];
+const tabId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const emptyDoc = () => ({ sources: [], pages: [], undo: [], redo: [], sel: null, picked: new Set(), fileName: '', dirty: false,
+                          savedOnce: false, fresh: new Set(), req: null, lastPick: -1 });
+const TABS = { list: [{ id: tabId(), doc: null, scroll: 0, thumbs: null }], cur: 0, busy: false, sig: '' };
+const curTab = () => TABS.list[TABS.cur];
+const tabDoc = t => (t === curTab() ? S : t.doc);
+const anyUnsaved = () => TABS.list.some(t => { const d = tabDoc(t); return d.dirty && d.pages.length > 0; });
+
 
 let idSeq = 1;
 const nid = () => 'a' + (idSeq++) + Math.random().toString(36).slice(2, 6);
@@ -1161,7 +1193,7 @@ async function openFiles(files, append, handles) {
     if (!await confirmLeave()) { S.afterOpen = null; return; }
     freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = files[0].name; S.req = null;
     $('#restoreBox').hidden = true;
-    S.picked.clear(); thumbCache.clear();
+    S.picked.clear(); thumbCache = new Map();
   } else { pushHistory(); }
   for (const f of files) {
     try { await addSource(f); }
@@ -1291,7 +1323,7 @@ async function renderAll() {
 
 /* ---------- thumbnails ---------- */
 
-const thumbCache = new Map();   // "src:idx:rot" -> rendered canvas
+let thumbCache = new Map();   // "src:idx:rot" -> rendered canvas; a new Map per document (and per tab), so a late drawing cannot land in another one
 const tio = new IntersectionObserver(entries => {
   for (const en of entries) if (en.isIntersecting) paintThumb(en.target);
 }, { root: $('#thumbs'), rootMargin: '500px 0px' });
@@ -1336,13 +1368,14 @@ async function paintThumb(th) {
   th.dataset.painted = '1';
   const p = S.pages[+th.dataset.i]; if (!p || !p._pg) return;
   const c = th.querySelector('canvas'), dpr = Math.min(window.devicePixelRatio || 1, 2), key = `${p.src}:${p.idx}:${p._rot}:${Math.round(th._k * 1000)}`;
-  let cached = thumbCache.get(key);
+  const cache = thumbCache;
+  let cached = cache.get(key);
   if (!cached) {
     cached = document.createElement('canvas');
     const vp = p._pg.getViewport({ scale: th._k * dpr, rotation: p._rot });
     cached.width = Math.ceil(vp.width); cached.height = Math.ceil(vp.height);
     try { await p._pg.render({ canvasContext: cached.getContext('2d'), viewport: vp }).promise; } catch (e) { return; }
-    thumbCache.set(key, cached);
+    cache.set(key, cached);
   }
   c.width = cached.width; c.height = cached.height; c.getContext('2d').drawImage(cached, 0, 0);
 }
@@ -1727,6 +1760,7 @@ function updateUi() {
   $('#fname').title = $('#fname').textContent; $('#fileBox').hidden = !has;
   document.title = (has ? S.fileName + ' – ' : '') + 'Local PDF Editor';
   trackPage();
+  renderTabs();
   scheduleRecovery();
 }
 
@@ -2841,10 +2875,13 @@ document.querySelectorAll('button.tool').forEach(b => b.addEventListener('click'
 document.querySelectorAll('#markKinds [data-mk]').forEach(b => { b.onclick = () => setTool(b.dataset.mk); });
 document.querySelectorAll('#stampKinds [data-sk]').forEach(b => { b.onclick = () => setTool(b.dataset.sk); });
 $('#bUseRedact').onclick = () => setTool('redact');
-$('#bOpen').onclick = () => pickPdfs(false, false);
-$('#bAdd').onclick = () => pickPdfs(true, S.pages.length > 0);
-$('#fOpen').onchange = e => { openFiles(e.target.files, false); e.target.value = ''; };
-$('#fAdd').onchange = e => { openFiles(e.target.files, S.pages.length > 0); e.target.value = ''; };
+$('#bOpen').onclick = () => pickPdfs('open');
+$('#bAdd').onclick = () => pickPdfs(S.pages.length ? 'add' : 'combine');
+$('#fOpen').onchange = e => { openInTabs(e.target.files); e.target.value = ''; };
+$('#fAdd').onchange = e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (pickMode === 'add' && S.pages.length) openFiles(files, true); else if (pickMode === 'open') openInTabs(files); else openCombined(files);
+};
 $('#bImage').onclick = () => { if (!S.pages.length) { status('Open a PDF first.', true); return; } $('#fImg').click(); };
 $('#fImg').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) armImage(await readDataUrl(f)); };
 $('#bSave').onclick = () => openSave();
@@ -3263,7 +3300,11 @@ window.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;   // dialogs handle their own keys (Esc closes them)
   if (e.key === 'Escape' && !$('#toolsView').hidden) { closeTools(); return; }
   if (e.key === 'Escape' && !$('#org').hidden) { closeOrg(); return; }
-  if (mod && k === 'o') { e.preventDefault(); pickPdfs(false, false); return; }
+  if (mod && k === 'o') { e.preventDefault(); pickPdfs('open'); return; }
+  if (e.ctrlKey && (e.key === 'Tab' || e.key === 'PageDown' || e.key === 'PageUp')) {   // next or previous tab
+    if (TABS.list.length > 1) { e.preventDefault(); const back = e.key === 'PageUp' || (e.key === 'Tab' && e.shiftKey); switchTab((TABS.cur + (back ? -1 : 1) + TABS.list.length) % TABS.list.length); }
+    return;
+  }
   if (e.key === '?' && !typing) { e.preventDefault(); $('#keysDlg').showModal(); return; }
   if (!S.pages.length || !$('#org').hidden || !$('#toolsView').hidden) return;
   if (mod && k === 's') { e.preventDefault(); openSave(); return; }
@@ -3314,7 +3355,7 @@ window.addEventListener('drop', async e => {
   if (pdfs.length && !$('#org').hidden) { await openFiles(pdfs, S.pages.length > 0); return; }
   if (pdfs.length) {
     const hs = (await Promise.all(hp)).filter(h => h && h.kind === 'file' && /\.pdf$/i.test(h.name));
-    await openFiles(pdfs, S.pages.length > 0, hs.length === pdfs.length ? hs : null); return;
+    await openInTabs(pdfs, hs.length === pdfs.length ? hs : null); return;
   }
   const imgs = files.filter(f => /^image\//.test(f.type));
   if (!S.pages.length && imgs.length) { imagesToPdf(imgs); return; }
@@ -3329,7 +3370,7 @@ function setWarnOnClose(on) {
             : 'Closing the window will no longer ask. Unsaved work is kept, and the start screen offers to restore it next time.');
 }
 window.addEventListener('beforeunload', e => {
-  if (!S.dirty || !S.pages.length) return;
+  if (LEAVING || !anyUnsaved()) return;
   if (warnOnClose()) { e.preventDefault(); e.returnValue = ''; return; }
   clearTimeout(recoveryTimer); writeRecovery().catch(() => {});   // closing without asking: store the latest changes now
 });
@@ -3338,15 +3379,17 @@ window.addEventListener('beforeunload', e => {
 
 // The browser's own file picker returns a handle, which lets Recent files reopen the file later.
 let noPicker = !window.showOpenFilePicker;
-async function pickPdfs(multiple, append) {
+let pickMode = 'open';
+async function pickPdfs(mode = 'open') {
+  const go = (files, hs) => mode === 'add' && S.pages.length ? openFiles(files, true, hs) : mode === 'open' ? openInTabs(files, hs) : openCombined(files, hs);
   if (!noPicker) {
     try {
-      const hs = await window.showOpenFilePicker({ multiple, types: [{ description: 'PDF documents', accept: { 'application/pdf': ['.pdf'] } }] });
-      await openFiles(await Promise.all(hs.map(h => h.getFile())), append, hs);
+      const hs = await window.showOpenFilePicker({ multiple: true, types: [{ description: 'PDF documents', accept: { 'application/pdf': ['.pdf'] } }] });
+      await go(await Promise.all(hs.map(h => h.getFile())), hs);
       return;
     } catch (e) { if (e.name === 'AbortError') { S.afterOpen = null; return; } noPicker = true; }
   }
-  $(multiple ? '#fAdd' : '#fOpen').click();
+  pickMode = mode; $('#fAdd').click();
 }
 
 // Recent files live only in this browser's storage on this computer: a name, a page count and a file handle, never the PDF itself.
@@ -3404,7 +3447,7 @@ async function openRecent(r) {
     let perm = await r.handle.queryPermission({ mode: 'read' });
     if (perm !== 'granted') perm = await r.handle.requestPermission({ mode: 'read' });
     if (perm !== 'granted') return;
-    await openFiles([await r.handle.getFile()], false, [r.handle]);
+    await openInTabs([await r.handle.getFile()], [r.handle]);
   } catch (e) {
     status(`Could not open "${r.name}". It may have been moved, renamed or deleted.`, true);
     idbDo('readwrite', st => st.delete(r.id)).then(refreshRecent).catch(() => {});
@@ -3419,80 +3462,86 @@ $('#recentClear').onclick = () => idbDo('readwrite', st => st.clear()).then(refr
 const NO_RECOVERY = new URLSearchParams(location.search).has('selftest');
 let recoveryTimer = 0, recoveryKept = new WeakSet(), recoveryQueue = Promise.resolve();
 function scheduleRecovery() {
-  if (NO_RECOVERY) return;
-  clearTimeout(recoveryTimer);
-  if (S.dirty && S.pages.length) recoveryTimer = setTimeout(() => { recoveryQueue = recoveryQueue.then(writeRecovery).catch(() => {}); }, 600);
-  else if (!S.restoring) recoveryQueue = recoveryQueue.then(clearRecovery).catch(() => {});
+  if (NO_RECOVERY || LEAVING) return;
+  clearTimeout(recoveryTimer); recoveryTimer = 0;
+  if (S.dirty && S.pages.length) recoveryTimer = setTimeout(() => { recoveryTimer = 0; recoveryQueue = recoveryQueue.then(writeRecovery).catch(() => {}); }, 600);
+  else if (!S.restoring) { const id = curTab().id, srcs = S.sources; recoveryQueue = recoveryQueue.then(() => clearRecovery(id, srcs)).catch(() => {}); }
 }
+// Before another tab comes to the front: store the latest changes of this one now.
+async function flushRecovery() {
+  if (recoveryTimer) { clearTimeout(recoveryTimer); recoveryTimer = 0; recoveryQueue = recoveryQueue.then(writeRecovery).catch(() => {}); }
+  await recoveryQueue;
+}
+const recId = k => (k === 'meta' || /^src\d+$/.test(k) ? '' : (/^(?:meta|src):([^:]+)/.exec(k) || [])[1]);
 function recoveryMeta() {
   const used = new Set(S.pages.flatMap(p => p.annots.map(a => a.img).filter(Boolean)));
   const images = {};
   for (const id of used) if (S.images[id]) { const { dataUrl, kind, w, h } = S.images[id]; images[id] = { dataUrl, kind, w, h }; }
-  return { k: 'meta', time: Date.now(), fileName: S.fileName, savedOnce: !!S.savedOnce, pages: JSON.parse(snap()), images,
+  return { k: 'meta:' + curTab().id, time: Date.now(), fileName: S.fileName, savedOnce: !!S.savedOnce, pages: JSON.parse(snap()), images,
            sources: S.sources.map(src => ({ values: src.values, dirty: [...src.dirty] })), req: S.req || null };
 }
 async function writeRecovery() {
-  if (!S.dirty || !S.pages.length) return;
-  const writes = [];
-  S.sources.forEach((src, i) => {
-    if (!recoveryKept.has(src)) writes.push(st => st.put({ k: 'src' + i, name: src.name, blank: src.blank || null, bytes: src.bytes }));
+  if (!S.dirty || !S.pages.length || LEAVING) return;
+  const id = curTab().id, srcs = S.sources, writes = [];
+  srcs.forEach((src, i) => {
+    if (!recoveryKept.has(src)) writes.push(st => st.put({ k: `src:${id}:${i}`, name: src.name, blank: src.blank || null, bytes: src.bytes }));
   });
-  const meta = recoveryMeta(), n = S.sources.length;
+  const meta = recoveryMeta(), n = srcs.length;
   await idbDo('readwrite', st => {
     for (const w of writes) w(st);
-    const old = st.getAllKeys();   // drop sources left over from a bigger earlier document
-    old.onsuccess = () => old.result.forEach(k => { if (/^src\d+$/.test(k) && +k.slice(3) >= n) st.delete(k); });
+    const old = st.getAllKeys();   // drop sources left over from a bigger earlier version of this document
+    old.onsuccess = () => old.result.forEach(k => { const m = /^src:([^:]+):(\d+)$/.exec(k); if (m && m[1] === id && +m[2] >= n) st.delete(k); });
     return st.put(meta);
   }, 'session');
-  S.sources.forEach(src => recoveryKept.add(src));
+  srcs.forEach(src => recoveryKept.add(src));
 }
-async function clearRecovery() {
-  recoveryKept = new WeakSet();
-  await idbDo('readwrite', st => st.clear(), 'session');
+async function clearRecovery(id, srcs = []) {
+  for (const s of srcs) recoveryKept.delete(s);
+  await idbDo('readwrite', st => { const r = st.getAllKeys(); r.onsuccess = () => r.result.forEach(k => { if (recId(k) === id) st.delete(k); }); }, 'session');
 }
+// Unsaved work from windows that were closed, newest first (not the tabs open in a window right now).
 async function readRecovery() {
   try {
-    const all = await idbDo('readonly', st => st.getAll(), 'session') || [];
-    const meta = all.find(r => r.k === 'meta');
-    if (!meta) return null;
-    const srcs = meta.sources.map((_, i) => all.find(r => r.k === 'src' + i));
-    return srcs.every(Boolean) ? { meta, srcs } : null;
-  } catch (e) { return null; }
+    const all = await idbDo('readonly', st => st.getAll(), 'session') || [], out = [];
+    for (const meta of all.filter(r => r.k === 'meta' || String(r.k).startsWith('meta:'))) {
+      const id = recId(meta.k);
+      const srcs = meta.sources.map((_, i) => all.find(r => r.k === (id ? `src:${id}:${i}` : 'src' + i)));
+      if (srcs.every(Boolean)) out.push({ id, meta, srcs });
+    }
+    if (!out.length) return out;
+    const live = await liveTabIds();
+    return out.filter(r => !live.has(r.id)).sort((a, b) => b.meta.time - a.meta.time);
+  } catch (e) { return []; }
 }
-async function restoreRecovery({ meta, srcs }) {
+async function restoreRecovery(recs) {
   S.restoring = true;
   try {
-    freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.picked.clear(); thumbCache.clear();
-    for (let i = 0; i < srcs.length; i++) {
-      const r = srcs[i], bytes = new Uint8Array(r.bytes);
-      const pdf = await openPdf(bytes.slice()).promise;
-      const src = { name: r.name, bytes, pdf, fields: {}, values: {}, dirty: new Set(), hasFields: false, encrypted: false };
-      if (r.blank) src.blank = r.blank;
-      await readFields(src);
-      Object.assign(src.values, meta.sources[i].values); src.dirty = new Set(meta.sources[i].dirty);
-      S.sources.push(src); recoveryKept.add(src);
+    for (const rec of recs) {
+      if (S.pages.length) await newTab();
+      await loadPacked(rec, true);
+      if (rec.id) { curTab().id = rec.id; S.sources.forEach(src => recoveryKept.add(src)); }   // keeps writing to the same entry
+      else await clearRecovery('');   // an entry from an older version: it is written again under this tab
     }
-    for (const [id, im] of Object.entries(meta.images)) S.images[id] = { ...im, bytes: dataUrlBytes(im.dataUrl) };
-    S.pages = meta.pages; S.fileName = meta.fileName; S.savedOnce = meta.savedOnce; S.dirty = true; S.req = meta.req || null;
-    await renderAll(); setupSigning();
-    status('Your unsaved work is back. Save when you are ready.');
+    status(recs.length > 1 ? `Your unsaved work is back, in ${recs.length} tabs. Save when you are ready.` : 'Your unsaved work is back. Save when you are ready.');
   } finally { S.restoring = false; }
   updateUi();
 }
 async function offerRecovery() {
   if (NO_RECOVERY) return;
-  const rec = await readRecovery();
-  if (!rec) return;
-  if (S.pages.length) {   // a PDF was opened by double-click: the old work waits until this one is closed
-    if (!S.dirty) status(`Unsaved work on "${rec.meta.fileName}" from an earlier session can be restored after you close this document.`);
+  const recs = await readRecovery();
+  if (!recs.length) return;
+  const name = `"${recs[0].meta.fileName}"` + (recs.length > 1 ? ` and ${recs.length - 1} more` : '');
+  if (S.pages.length) {   // a PDF was opened by double-click: the old work can come back in a new tab
+    if (!S.dirty) status(`Unsaved work on ${name} from an earlier session can be restored: click + above to open a new tab.`);
     return;
   }
-  const t = new Date(rec.meta.time);
-  $('#restoreInfo').textContent = `"${rec.meta.fileName}", ${rec.meta.pages.length} page${rec.meta.pages.length > 1 ? 's' : ''}, last changed `
-    + t.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '. The window was closed before it was saved.';
+  const t = new Date(recs[0].meta.time), when = t.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  $('#restoreInfo').textContent = recs.length === 1
+    ? `${name}, ${recs[0].meta.pages.length} page${recs[0].meta.pages.length > 1 ? 's' : ''}, last changed ${when}. The window was closed before it was saved.`
+    : `${recs.length} documents: ${recs.map(r => `"${r.meta.fileName}"`).join(', ')}, last changed ${when}. The window was closed before they were saved.`;
   $('#restoreBox').hidden = false;
-  $('#restoreYes').onclick = async () => { $('#restoreBox').hidden = true; await restoreRecovery(rec); };
-  $('#restoreNo').onclick = async () => { $('#restoreBox').hidden = true; await clearRecovery().catch(() => {}); };
+  $('#restoreYes').onclick = async () => { $('#restoreBox').hidden = true; await restoreRecovery(recs); };
+  $('#restoreNo').onclick = async () => { $('#restoreBox').hidden = true; for (const r of recs) await clearRecovery(r.id).catch(() => {}); };
 }
 
 // Home screen task cards: open a PDF, then go straight to the tool.
@@ -3501,21 +3550,240 @@ function startTask(task) {
   if (task === 'scan') { startScan(); return; }
   const after = { edit: () => setTool('edit'), sign: () => { setTool('sign'); openSign(); }, merge: () => openOrg(), annotate: () => setTool('highlight'), request: startRequest }[task];
   if (S.pages.length) { after(); return; }
-  S.afterOpen = after; pickPdfs(task === 'merge', false);
+  S.afterOpen = after; pickPdfs(task === 'merge' ? 'combine' : 'open');
 }
 document.querySelectorAll('#home [data-task]').forEach(b => { b.onclick = () => startTask(b.dataset.task); });
-$('#hOpen').onclick = () => pickPdfs(false, false);
-$('#hCombine').onclick = () => pickPdfs(true, false);
+$('#hOpen').onclick = () => pickPdfs('open');
+$('#hCombine').onclick = () => pickPdfs('combine');
 $('#hAllTools').onclick = () => openTools();
 (() => { const l = document.querySelector('link[rel=icon][sizes="192x192"]'); if (l) $('#homeLogo').src = l.href; else $('#homeLogo').remove(); })();
 
-async function closeDoc() {
+function stashTab() {
+  const t = curTab(); t.doc = {};
+  for (const k of DOC_KEYS) t.doc[k] = S[k];
+  t.scroll = $('#scroller').scrollTop; t.thumbs = thumbCache;
+}
+// Bring tab i to the front. The tab that was in front must already be stashed or gone.
+async function showTab(i) {
+  TABS.cur = i;
+  const t = curTab(), d = t.doc || emptyDoc();
+  for (const k of DOC_KEYS) S[k] = d[k];
+  t.doc = null;
+  thumbCache = t.thumbs || new Map(); t.thumbs = null;
+  PRINT.key = ''; F.hits = []; F.cur = -1; S.sel = null;
+  $('#pages').replaceChildren(); $('#restoreBox').hidden = true;
+  await renderAll();
+  $('#scroller').scrollTop = t.scroll || 0; trackPage();
+  setupSigning(); updateUi();
+}
+async function switchTab(i) {
+  if (i === TABS.cur || !TABS.list[i] || TABS.busy || document.querySelector('dialog[open]')) return;
+  TABS.busy = true;
+  try { await flushRecovery(); stashTab(); await showTab(i); } finally { TABS.busy = false; }
+}
+// A new empty tab at the end, in front, showing the start screen.
+async function newTab() {
+  await flushRecovery(); stashTab();
+  TABS.list.push({ id: tabId(), doc: emptyDoc(), scroll: 0, thumbs: null });
+  await showTab(TABS.list.length - 1);
+}
+async function plusTab() {
+  if (TABS.busy || document.querySelector('dialog[open]')) return;
+  if (!S.pages.length) { pickPdfs('open'); return; }   // this tab is empty already
+  TABS.busy = true;
+  try { await newTab(); } finally { TABS.busy = false; }
+  offerRecovery();
+}
+async function closeTab(i = TABS.cur) {
+  if (TABS.busy || document.querySelector('dialog[open]') || !TABS.list[i]) return;
+  const t = TABS.list[i];
+  if (i !== TABS.cur && !(t.doc.dirty && t.doc.pages.length)) {   // a tab behind with nothing unsaved: just let it go
+    for (const src of t.doc.sources) if (src.pdf) src.pdf.destroy().catch(() => {});
+    recoveryQueue = recoveryQueue.then(() => clearRecovery(t.id)).catch(() => {});
+    TABS.list.splice(i, 1); if (i < TABS.cur) TABS.cur--;
+    renderTabs(); return;
+  }
+  if (i !== TABS.cur) await switchTab(i);   // unsaved: show it, then ask
+  if (i !== TABS.cur && TABS.list[i]) return;   // could not switch
   if (!await confirmLeave()) return;
+  TABS.busy = true;
+  try {
+    const gone = curTab();
+    clearTimeout(recoveryTimer); recoveryTimer = 0;
+    recoveryQueue = recoveryQueue.then(() => clearRecovery(gone.id)).catch(() => {});
+    if (TABS.list.length === 1) { resetDoc(); gone.id = tabId(); offerRecovery(); return; }   // the last tab: back to the start screen
+    freeSources();
+    TABS.list.splice(TABS.cur, 1);
+    await showTab(Math.min(TABS.cur, TABS.list.length - 1));
+  } finally { TABS.busy = false; }
+}
+const closeDoc = () => closeTab(TABS.cur);
+function resetDoc() {
   freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.dirty = false; S.savedOnce = false; S.fileName = '';
-  S.picked.clear(); thumbCache.clear(); F.hits = []; F.q = ''; $('#findQ').value = '';
+  S.picked.clear(); thumbCache = new Map(); F.hits = []; F.q = ''; $('#findQ').value = '';
   $('#panel').hidden = true; $('#bFind').classList.remove('active'); closeOrg();
   S.req = null; setTool('select'); renderAll(); setupSigning(); status('Ready.');
-  offerRecovery();
+}
+
+// The same file already open in a tab (same name and the same bytes): go there instead of opening it twice.
+async function findOpenTab(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return TABS.list.findIndex(t => {
+    const d = tabDoc(t), s = d.sources.length === 1 && d.sources[0];
+    if (!s || s.name !== file.name || s.bytes.length !== bytes.length) return false;
+    for (let k = 0; k < bytes.length; k += 997) if (s.bytes[k] !== bytes[k]) return false;
+    return true;
+  });
+}
+// Open each PDF in a tab of its own (the tab in front is used when it is empty).
+async function openInTabs(files, handles) {
+  files = [...files].filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
+  if (!files.length) { S.afterOpen = null; return; }
+  if (TABS.busy) return;
+  for (let k = 0; k < files.length; k++) {
+    const there = await findOpenTab(files[k]);
+    if (there >= 0) { await switchTab(there); status(`"${files[k].name}" is already open.`); continue; }
+    TABS.busy = true;
+    try {
+      const fresh = S.pages.length > 0;
+      if (fresh) await newTab();
+      await openFiles([files[k]], false, handles && handles[k] ? [handles[k]] : null);
+      if (fresh && !S.pages.length && TABS.list.length > 1) {   // it did not open: drop the empty tab, keep the message
+        const msg = $('#status').textContent, warn = $('#status').classList.contains('warn');
+        TABS.list.splice(TABS.cur, 1); await showTab(Math.max(0, TABS.cur - 1)); status(msg, warn);
+      }
+    } finally { TABS.busy = false; }
+  }
+}
+// Several PDFs combined into one document, in a new tab when one is open already.
+async function openCombined(files, handles) {
+  if (TABS.busy) return;
+  if (S.pages.length && [...files].some(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name))) {
+    TABS.busy = true; try { await newTab(); } finally { TABS.busy = false; }
+  }
+  await openFiles(files, false, handles);
+}
+
+function renderTabs() {
+  const bar = $('#tabbar'), show = TABS.list.length > 1 || S.pages.length > 0;
+  bar.hidden = !show; document.body.classList.toggle('has-tabs', show);
+  if (!show) { TABS.sig = ''; return; }
+  const items = TABS.list.map((t, i) => { const d = tabDoc(t); return [d.fileName || 'New tab', d.dirty && d.pages.length > 0, i === TABS.cur]; });
+  const sig = JSON.stringify(items);
+  if (sig === TABS.sig) return;
+  TABS.sig = sig;
+  bar.replaceChildren(...items.map(([name, unsaved, on], i) => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (on ? ' on' : ''); tab.dataset.i = i; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', String(on));
+    tab.title = name + (unsaved ? ' (unsaved changes)' : '');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = name;
+    const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.title = 'Close this tab'; x.setAttribute('aria-label', 'Close ' + name); x.textContent = '×';
+    if (unsaved) { const dot = document.createElement('span'); dot.className = 'tdot'; tab.append(dot); }
+    tab.append(nm, x);
+    return tab;
+  }), Object.assign(document.createElement('button'), { id: 'tabNew', type: 'button', title: 'New tab', textContent: '+' }));
+}
+$('#tabbar').addEventListener('click', e => {
+  if (e.target.id === 'tabNew') { plusTab(); return; }
+  const tab = e.target.closest('.tab'); if (!tab) return;
+  if (e.target.closest('.x')) closeTab(+tab.dataset.i); else switchTab(+tab.dataset.i);
+});
+$('#tabbar').addEventListener('auxclick', e => { const tab = e.target.closest('.tab'); if (tab && e.button === 1) { e.preventDefault(); closeTab(+tab.dataset.i); } });
+
+/* ---------- one window: a PDF opened from File Explorer joins the window that is already open ----------
+   Each "Open with" starts a new window (the Windows program cannot reach an open one). The new window, which
+   is in front, asks the others over a channel that only pages of this editor on this computer can hear, takes
+   over their tabs, and the old window closes. Nothing leaves the computer. */
+const BC = 'BroadcastChannel' in window && !NO_RECOVERY ? new BroadcastChannel('pdf-editor-windows') : null;
+const WIN = tabId();
+let LEAVING = false, ADOPTING = false;
+const snapOf = pages => JSON.parse(JSON.stringify(pages.map(p => ({ src: p.src, idx: p.idx, rot: p.rot, crop: p.crop, annots: p.annots }))));
+function packTab(t) {
+  const d = tabDoc(t), used = new Set(d.pages.flatMap(p => p.annots.map(a => a.img).filter(Boolean)));
+  for (const u of [...d.undo, ...d.redo]) for (const m of u.matchAll(/"img":"([^"]+)"/g)) used.add(m[1]);
+  const images = {};
+  for (const id of used) if (S.images[id]) { const { dataUrl, kind, w, h } = S.images[id]; images[id] = { dataUrl, kind, w, h }; }
+  return { id: t.id, scroll: t === curTab() ? $('#scroller').scrollTop : t.scroll || 0, undo: d.undo, redo: d.redo,
+           meta: { fileName: d.fileName, savedOnce: !!d.savedOnce, dirty: !!d.dirty, pages: snapOf(d.pages), images, req: d.req || null,
+                   sources: d.sources.map(s => ({ values: s.values, dirty: [...s.dirty] })) },
+           srcs: d.sources.map(s => ({ name: s.name, blank: s.blank || null, bytes: s.bytes })) };
+}
+// Load a packed document into the tab in front (which is empty).
+async function loadPacked({ meta, srcs, undo, redo }, dirty) {
+  freeSources(); S.sources = []; S.pages = []; S.undo = []; S.redo = []; S.sel = null; S.picked.clear(); thumbCache = new Map();
+  for (let i = 0; i < srcs.length; i++) {
+    const r = srcs[i], bytes = new Uint8Array(r.bytes);
+    const pdf = await openPdf(bytes.slice()).promise;
+    const src = { name: r.name, bytes, pdf, fields: {}, values: {}, dirty: new Set(), hasFields: false, encrypted: false };
+    if (r.blank) src.blank = r.blank;
+    await readFields(src);
+    Object.assign(src.values, meta.sources[i].values); src.dirty = new Set(meta.sources[i].dirty);
+    S.sources.push(src);
+  }
+  for (const [id, im] of Object.entries(meta.images)) S.images[id] = { ...im, bytes: dataUrlBytes(im.dataUrl) };
+  S.pages = meta.pages; S.fileName = meta.fileName; S.savedOnce = meta.savedOnce; S.dirty = dirty; S.req = meta.req || null;
+  S.undo = undo || []; S.redo = redo || [];
+  await renderAll(); setupSigning();
+}
+function chat(msg, want, ms) {   // send a message and wait for the first answer of the kind wanted
+  return new Promise(ok => {
+    const on = e => { const m = e.data; if (m && m.to === WIN && want.includes(m.t)) { BC.removeEventListener('message', on); clearTimeout(tm); ok(m); } };
+    const tm = setTimeout(() => { BC.removeEventListener('message', on); ok(null); }, ms);
+    BC.addEventListener('message', on); BC.postMessage({ ...msg, from: WIN });
+  });
+}
+async function adoptTabs() {
+  if (!BC) return;
+  ADOPTING = true;
+  try {
+    const here = await chat({ t: 'hello' }, ['here'], 400);
+    if (!here) return;
+    const pack = await chat({ t: 'give', to: here.from }, ['tabs', 'busy'], 30000);
+    if (!pack || pack.t !== 'tabs') return;
+    if (pack.tabs.length) status('Bringing over the documents from the other window…');
+    for (const p of pack.tabs) {
+      if (S.pages.length) await newTab();
+      curTab().id = p.id;
+      await loadPacked(p, p.meta.dirty);
+      $('#scroller').scrollTop = p.scroll || 0; trackPage();
+    }
+    BC.postMessage({ t: 'got', to: here.from, from: WIN });
+  } catch (e) { console.error(e); } finally { ADOPTING = false; }
+}
+if (BC) BC.addEventListener('message', async e => {
+  const m = e.data; if (!m || m.from === WIN) return;
+  if (m.t === 'who') BC.postMessage({ t: 'mine', to: m.from, from: WIN, ids: TABS.list.map(t => t.id) });
+  if (m.t === 'hello' && !ADOPTING && !LEAVING) BC.postMessage({ t: 'here', to: m.from, from: WIN });
+  if (m.t !== 'give' || m.to !== WIN) return;
+  if (LEAVING || ADOPTING || TABS.busy || document.querySelector('dialog[open]') || !$('#scanView').hidden) {   // in the middle of something: stay
+    BC.postMessage({ t: 'busy', to: m.from, from: WIN }); return;
+  }
+  LEAVING = true;
+  const tabs = TABS.list.filter(t => tabDoc(t).pages.length).map(packTab);
+  const done = new Promise(ok => {
+    const on = ev => { const r = ev.data; if (r && r.to === WIN && r.t === 'got') { BC.removeEventListener('message', on); ok(true); } };
+    BC.addEventListener('message', on); setTimeout(() => { BC.removeEventListener('message', on); ok(false); }, 60000);
+  });
+  BC.postMessage({ t: 'tabs', to: m.from, from: WIN, tabs });
+  if (!await done) { LEAVING = false; return; }   // the new window did not confirm: keep everything here
+  window.close();
+  setTimeout(() => {   // the browser did not let this window close itself: empty it instead
+    for (const t of TABS.list) if (t !== curTab() && t.doc) for (const s of t.doc.sources) if (s.pdf) s.pdf.destroy().catch(() => {});
+    TABS.list = [curTab()]; TABS.cur = 0; S.dirty = false; resetDoc(); curTab().id = tabId();
+    status('Your documents moved to the newer PDF Editor window. You can close this one.');
+    LEAVING = false;
+  }, 400);
+});
+// Tabs that are open in some window right now, so the start screen does not offer to "restore" them.
+async function liveTabIds() {
+  const ids = new Set(TABS.list.map(t => t.id));
+  if (!BC) return ids;
+  await new Promise(ok => {
+    const on = e => { const m = e.data; if (m && m.to === WIN && m.t === 'mine') m.ids.forEach(i => ids.add(i)); };
+    BC.addEventListener('message', on); BC.postMessage({ t: 'who', from: WIN });
+    setTimeout(() => { BC.removeEventListener('message', on); ok(); }, 250);
+  });
+  return ids;
 }
 
 /* ---------- pictures to PDF ---------- */
@@ -3553,7 +3821,7 @@ const oio = new IntersectionObserver(entries => {
 }, { root: $('#org .vbody'), rootMargin: '400px 0px' });
 
 function openOrg() {
-  if (!S.pages.length) { S.afterOpen = openOrg; pickPdfs(true, false); return; }
+  if (!S.pages.length) { S.afterOpen = openOrg; pickPdfs('combine'); return; }
   $('#org').hidden = false; renderOrg();
 }
 function closeOrg() { $('#org').hidden = true; S.picked.clear(); markPicked(); }
@@ -3615,7 +3883,7 @@ function markOrg() {
 document.querySelectorAll('[data-oa]').forEach(b => { b.onclick = () => (b.dataset.oa === 'extract' ? extractPages(targets(), false) : pagesOp(b.dataset.oa)); });
 $('#orgBack').onclick = closeOrg;
 $('#orgDone').onclick = closeOrg;
-$('#orgAdd').onclick = () => pickPdfs(true, true);
+$('#orgAdd').onclick = () => pickPdfs('add');
 
 /* ---------- All tools ---------- */
 
@@ -3636,7 +3904,7 @@ const TOOLS = [
   ]],
   ['Pages', [
     ['i-grid', 'Organize pages', 'Reorder, rotate, duplicate and delete pages on a big grid.', openOrg, true],
-    ['i-addfile', 'Merge PDFs', 'Add other PDFs onto the end.', () => pickPdfs(true, S.pages.length > 0), true],
+    ['i-addfile', 'Merge PDFs', 'Add other PDFs onto the end.', () => pickPdfs(S.pages.length ? 'add' : 'combine'), true],
     ['i-rot-r', 'Rotate', 'Turn the current page, or tick All pages first.', () => rotateFromToolbar(false)],
     ['i-extract', 'Extract pages', 'Save chosen pages as a new PDF.', () => extractPages()],
     ['i-blank', 'Insert blank page', 'Add an empty page after the current one.', () => pagesOp('blank', [currentPage()])],
@@ -3693,7 +3961,7 @@ function renderTools() {
       b.querySelector('b').textContent = name; b.querySelector('div span').textContent = desc;
       b.onclick = () => {
         closeTools();
-        if (!S.pages.length && !free) { S.afterOpen = act; pickPdfs(false, false); return; }
+        if (!S.pages.length && !free) { S.afterOpen = act; pickPdfs('open'); return; }
         act();
       };
       g.append(b);
@@ -3857,7 +4125,8 @@ if (window.__PDF_PRELOAD) (async () => {
   const pl = window.__PDF_PRELOAD; window.__PDF_PRELOAD = null;
   try {
     const buf = await (await fetch('data:application/pdf;base64,' + pl.b64)).arrayBuffer();
-    await openFiles([new File([buf], pl.name, { type: 'application/pdf' })], false);
+    await adoptTabs();
+    await openInTabs([new File([buf], pl.name, { type: 'application/pdf' })]);
     if (!$('#status').classList.contains('warn') && pl.path)
       status(`Opened ${pl.path}. Save asks where to put the edited copy; the original is never changed.`);
   } catch (e) { console.error(e); status(`Could not open "${pl.name}": ${e.message || e}`, true); }
@@ -4372,7 +4641,7 @@ async function applyOcr(results) {
     recoveryKept.delete(src);
   }
   for (const p of S.pages) { p._items = null; p._fitems = null; }
-  thumbCache.clear(); S.dirty = true;
+  thumbCache = new Map(); S.dirty = true;
   await renderAll();
   return { words, warnings };
 }
@@ -5183,12 +5452,16 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     const keepSnap = snap(), keepVals = JSON.stringify(S.sources[0].values), keepN = S.sources.length;
     const rmeta = JSON.parse(JSON.stringify(recoveryMeta()));
     const rsrcs = S.sources.map(src => ({ name: src.name, blank: src.blank || null, bytes: src.bytes.slice() }));
-    await restoreRecovery({ meta: rmeta, srcs: rsrcs });
+    const tabsAtRec = TABS.list.length;
+    await restoreRecovery([{ id: 'trec', meta: rmeta, srcs: rsrcs }]);
     ok('recovery restores pages and items', snap() === keepSnap && S.sources.length === keepN && S.dirty);
+    ok('recovery opens in a new tab when one is open', TABS.list.length === tabsAtRec + 1 && curTab().id === 'trec');
     ok('recovery restores form values', JSON.stringify(S.sources[0].values) === keepVals);
     await idbDo('readwrite', st => st.put({ k: 'probe', v: 1 }), 'session');
     ok('recovery storage works', (await idbDo('readonly', st => st.get('probe'), 'session') || {}).v === 1);
     await idbDo('readwrite', st => st.clear(), 'session');
+    S.dirty = false; await closeTab();   // back to the tab the work was copied from
+    ok('closing the restored tab', TABS.list.length === tabsAtRec);
     // "Save changes?": Cancel keeps the document, Don't save lets it go.
     setTimeout(() => $('#unsavedDlg').close(''), 50);
     ok('unsaved: cancel keeps document', (await confirmLeave()) === false && S.pages.length > 0);
@@ -5399,6 +5672,36 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
       const sr = await shrinkPicture(pf, { format: 'jpeg', side: 1280, q: 0.75, suffix: '-small' });
       ok('Shrink pictures: resized and smaller', sr.w === 1280 && sr.h === 853 && sr.blob.size < pf.size * 0.5 && sr.name === 'holiday-small.jpg', `${fmtSize(pf.size)} -> ${fmtSize(sr.blob.size)}`);
     }
+
+    // Tabs: a second PDF opens in its own tab, and each tab keeps its own pages, edits and undo history.
+    S.dirty = false; updateUi();
+    const tabsBefore = TABS.list.length, firstName = S.fileName, firstSnap = snap(), firstUndo = S.undo.length;
+    const dt2 = await PDFDocument.create(); for (let k = 0; k < 3; k++) dt2.addPage([400, 400]);
+    const b2 = await dt2.save();
+    await openInTabs([new File([b2], 'second.pdf', { type: 'application/pdf' })]);
+    ok('tabs: second PDF opens in a new tab', TABS.list.length === tabsBefore + 1 && TABS.cur === tabsBefore && S.fileName === 'second.pdf' && S.pages.length === 3);
+    ok('tabs: strip shows every tab', !$('#tabbar').hidden && $('#tabbar').querySelectorAll('.tab').length === TABS.list.length);
+    pushHistory();
+    S.pages[1].annots.push({ id: nid(), type: 'text', x: 20, y: 20, text: 'in tab two', font: 'Helvetica', bold: false, italic: false, size: 12, color: '#000000' });
+    renderOverlay(1); updateUi();
+    const secondSnap = snap();
+    await switchTab(tabsBefore - 1);
+    ok('tabs: first tab comes back unchanged', S.fileName === firstName && snap() === firstSnap && S.undo.length === firstUndo
+       && document.querySelectorAll('#pages .sheet').length === S.pages.length);
+    ok('tabs: the other tab shows it has unsaved changes', !!$('#tabbar .tab:not(.on) .tdot'));
+    await switchTab(tabsBefore);
+    ok('tabs: second tab keeps its edit and undo', snap() === secondSnap && S.dirty && S.undo.length === 1);
+    await switchTab(tabsBefore - 1);
+    await openInTabs([new File([b2], 'second.pdf', { type: 'application/pdf' })]);
+    ok('tabs: a file that is open already is not opened twice', TABS.list.length === tabsBefore + 1 && TABS.cur === tabsBefore);
+    // Moving tabs to another window: a packed tab, copied the way the channel copies it, comes back the same.
+    const packed = structuredClone(packTab(curTab()));
+    await newTab(); await loadPacked(packed, packed.meta.dirty); updateUi();
+    ok('tabs: a tab moved to another window comes back the same', snap() === secondSnap && S.dirty && S.undo.length === 1 && S.fileName === 'second.pdf');
+    S.dirty = false; await closeTab();
+    setTimeout(() => $('#usDiscard').click(), 50);   // second.pdf has unsaved changes: closing asks first
+    await closeTab();
+    ok('tabs: closing tabs goes back to the first', TABS.list.length === tabsBefore && S.fileName === firstName && snap() === firstSnap);
 
     // Show the saved result in the editor so a screenshot proves what the output looks like.
     S.dirty = false;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Privacy lock: the browser refuses every connection this page might try to make to the internet,
      so your files cannot be sent anywhere, even by mistake. Only the page's own code and local data are allowed. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src data: blob:; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src data: blob:; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Local PDF Editor</title>
 <!-- app-icon -->
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAE10lEQVR42rWX349dUxTHP2vtc+6P+UHboYghUqOVyviZiiAS0WhCEOoK7x7Gg/Dmzf+ASIRHD2gRpEQkQtLoI1NN2mCkEUUblY7pzNx7zzl7LQ/n3vl5584ttZOd3Nxz9j5rf9f3+11rC4A3GkEOHozzj++7qj5UfV7FHzPjesUr7ojw74YDIrghbRWZQeRDYnxN3jl0tvtN6f7IGw8/qqm+riGMEyOY4VycIQCqEAJEO1nEbCp97/MvvNEIApA3Hno4qSSHMKOIMQIqIv/65L2QcHcXJIYkJIabFbY3PfDZV+JPP3JFEYvvQ9DtRSyiooH/cTheJElIiiL+mqThliTLsxcrlXR71s6iqgTH1gOoA2Jh3jlv35Fk7TxWqpVrYpZPJYLvt7xwQNx8ffLc8MUW+CYbiyC1Oohs/i4IReFm/lRiZteBCyDe60QhILfeAWna/3AW8ePHoIgl2foE4aAxRsx9R4J72pPvGvDzcyT7nyGZemGg7OZvvIJ9+nFnfX8kzMGhkqyDfQkkx2OEbWPlRkUBSQ9+updin59Hdk+iIsRDH4FJKb0NguiyRd2dfpOiKPOqCtJvCsyeQyZuQB98CLeIm7HZ/olvBFP3pUHNplZDb78TioJw8x2ggfyDd5DRS8BsfQo6CCTe42GX1W42EPtLcaXo+LXLf19xJV4U5fqNvsEFIrC0YS8JJkn5LJYq8CwvU9idvU2J/iS0Dg8Ad2PhxHGs2URUlwzHzdFajeGbJsv/RZZQcfOS7tYvAN8AHl+dAhFl5KZJeiEmXZKu2dzdoDs3DmCwFLgbzZ9+wtqtkvVreRAjWq1Sn9iJdIzI7T+nYDUC1fFrSm9YWSfdl7ghIUE6dcOdcv3mKeiPwAoIiHNzWJ4vB+COVFKqV129vC7GFVsMgkA/DrjRTYK7Y60mlmWrAtBYwfNsOS1miGrHaAbhwCYqWEpBmlLbMTF44TfbXAUDOWFncTxzmuaRw2WRWlzALSKyQnYCUh+GrE197z5I02UOeb8A+jihmeGxAOD8B+/x18svocOj1O6+Fx0axltNPMtAFUkSmt8cJs6e4/LX36I6MoLlOWq2oRMOhkDnsecZumUbUqlw6bPPUfzxG2HLVqReR4dHWfjsE9pHvy2bmHYbhoeXC9qGCDCICsrow7YxsIgkCX+/8Srto9PU7rkPLGKzs+S/nISQ4jESxi7Di2LAAPr2AwaVKrgz+uTT1O+6p6zjrRZar2MLC+WrIUClUjpijCQTO1l8921cdJmIGwWAWwZUvJcMATv7Z1ls6kOkN+waWATxzOlOO95bhorgeFt+37P7RKq6KzN3BF0boiQp6c23Imnap6yu7jc9FuTHpvEs791RO1ZTkbbZt4mbH6gqLzfNLIisa0A8y2gd/nqQTnd1ea4PlfJcA78A0d1TDdp0f1dO7blxTIyjVdWrF6MVKpKU7ifd212n/F7gBcRsaX3XzwXB3IuRoMmi2c+1UNwuAKdu2/lAVcMXgC6axdJWlubFu52Bj6gGw7N29PvHp384ot4gjH/345eLsdjnbjOjKqECqriIOxdjKi5VQUdVQnQ7MZfFvePTPxw50KC8nHqDIAeJv0xeu7UWqlOF84Q5EwZV5z9ez8FVaAWRHwP+/sl5f/OumZm57jf/AQbjiO3xKH9hAAAAAElFTkSuQmCC">
@@ -439,6 +439,34 @@
   .hist { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
   .hist li { border-left: 3px solid var(--line-strong); padding: 2px 0 2px 10px; }
   .hist li b { display: block; }
+  .ocrbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-bottom: 8px; }
+  .ocrbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+  #ocrProg[hidden] { display: none; }
+  /* ---- Scan to PDF ---- */
+  .scbody { flex: 1; display: grid; grid-template-columns: 170px 1fr; min-height: 0; }
+  .sclist { overflow: auto; padding: 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; background: var(--panel); }
+  .scth { position: relative; border: 2px solid transparent; border-radius: 8px; padding: 6px; cursor: pointer; text-align: center; background: var(--card); }
+  .scth.on { border-color: var(--accent); }
+  .scth canvas { max-width: 100%; display: block; margin: 0 auto; border-radius: 3px; }
+  .scth > span { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; border-radius: 4px; padding: 1px 6px; }
+  .scacts { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
+  .scacts .btn.icon { width: 28px; height: 28px; }
+  .scacts .btn svg { width: 15px; height: 15px; }
+  .scmain { display: flex; flex-direction: column; min-height: 0; }
+  #scWork { flex: 1; display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; padding: 14px; min-height: 0; }
+  #scWork[hidden], #scEmpty[hidden], .schd[hidden] { display: none; }
+  .scstage { position: relative; background: #1f2328; border-radius: 10px; min-height: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; }
+  .scstage canvas { display: block; }
+  #scQuad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .schd { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; border: 3px solid #2563eb;
+          box-shadow: 0 1px 4px rgba(0,0,0,.4); cursor: grab; touch-action: none; }
+  .scside { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .scprevbox { flex: 1; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; padding: 10px; overflow: hidden; }
+  #scPrev { max-width: 100%; max-height: 100%; box-shadow: var(--shadow); background: #fff; }
+  .scrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scrow > b { min-width: 52px; font-size: 13px; }
+  #scEmpty { flex: 1; display: grid; place-items: center; color: var(--muted); }
+  .scfoot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--panel); }
   .hist li small { color: var(--muted); word-break: break-all; }
 </style>
 <style id="printPageSize"></style>
@@ -460,6 +488,7 @@
   <g id="i-whiteout"><path d="M9.5 19H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 6.5l3 3a1.5 1.5 0 0 1 0 2.1l-6 6a1.5 1.5 0 0 1-1.1.4H8l-3.4-3.4a1.5 1.5 0 0 1 0-2.1l6.8-6.8a1.5 1.5 0 0 1 2.1 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 8.5l6 6" stroke="currentColor" stroke-width="1.8"/></g>
   <g id="i-highlight"><path d="M4 20h5l10-10-4-4L5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 6l4 4" stroke="currentColor" stroke-width="1.8"/></g>
   <g id="i-draw"><path d="M5 19c3 0 3-10 6-10s3 6 5 6 2-4 3-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="i-scan"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 9.5h8M8 12.5h8M8 15.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
   <g id="i-send"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></g>
   <g id="i-sign"><path d="M3 17.5c3.5 0 2.2-10.5 5.5-10.5 1.8 0 1 6.5 2.8 6.5 1.6 0 1.7-3.5 3.4-3.5 1.2 0 1.3 2 2.3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g>
   <g id="i-image"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l5-5 4 4 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>
@@ -698,7 +727,7 @@
       <button class="card" data-task="merge"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-grid"/></svg></div><b>Merge &amp; reorder</b><span>Combine PDFs, rotate, delete or move pages.</span></button>
       <button class="card" data-task="annotate"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-highlight"/></svg></div><b>Annotate</b><span>Highlight, draw, comment and add images.</span></button>
       <button class="card" data-task="request"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></div><b>Get signatures</b><span>Ask other people to sign, in order. No account or server.</span></button>
-      <button class="card" data-task="images"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-x2pdf"/></svg></div><b>Images to PDF</b><span>Turn photos or scans into one PDF.</span></button>
+      <button class="card" data-task="scan"><div class="ci"><svg viewBox="0 0 24 24"><use href="#i-scan"/></svg></div><b>Scan to PDF</b><span>Photos of documents become clean, straight, searchable pages.</span></button>
     </div>
     <div id="recentBox" hidden>
       <h3>Recent files <button id="recentClear" class="link">Clear list</button></h3>
@@ -729,6 +758,41 @@
   <div class="vbody"><div id="orgGrid"></div></div>
 </div>
 
+<!-- Scan to PDF -->
+<div id="scanView" class="view" hidden>
+  <div class="vhead">
+    <button id="scBack" class="btn icon" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><use href="#i-chev-l"/></svg></button>
+    <h1>Scan to PDF</h1><span id="scSub" class="muted"></span><span class="spacer"></span>
+    <button id="scAdd" class="btn ghost"><svg viewBox="0 0 24 24"><use href="#i-addfile"/></svg>Add photos</button>
+    <button id="scMake" class="btn primary"><svg viewBox="0 0 24 24"><use href="#i-x2pdf"/></svg>Make PDF</button>
+  </div>
+  <div class="scbody">
+    <div id="scList" class="sclist"></div>
+    <div class="scmain">
+      <div id="scEmpty">Add photos of your documents to start.</div>
+      <div id="scWork" hidden>
+        <div id="scStage" class="scstage"><canvas id="scCanvas"></canvas><svg id="scQuad"></svg>
+          <div class="schd"></div><div class="schd"></div><div class="schd"></div><div class="schd"></div></div>
+        <div class="scside">
+          <div class="scrow"><b>Edges</b><div class="seg txt"><button type="button" id="scCropAuto">Find the page</button><button type="button" id="scCropAll">Whole photo</button></div>
+            <button id="scRotL" class="btn icon ghost" title="Turn left" aria-label="Turn left"><svg viewBox="0 0 24 24"><use href="#i-rot-l"/></svg></button>
+            <button id="scRotR" class="btn icon ghost" title="Turn right" aria-label="Turn right"><svg viewBox="0 0 24 24"><use href="#i-rot-r"/></svg></button></div>
+          <div class="scrow"><b>Look</b><div class="seg txt" id="scLooks"><button type="button" data-look="orig">Original</button><button type="button" data-look="clean">Clean</button>
+            <button type="button" data-look="grey">Grey</button><button type="button" data-look="bw">Black &amp; white</button></div>
+            <button id="scLookAll" class="link" type="button">Use for all pages</button></div>
+          <span id="scNote" class="note"></span>
+          <div class="scprevbox"><canvas id="scPrev" width="10" height="10"></canvas></div>
+        </div>
+      </div>
+      <div class="scfoot">
+        <label class="field"><span>Paper size</span><select id="scSize"><option value="a4">A4</option><option value="letter">US Letter</option><option value="fit">Same shape as the page</option></select></label>
+        <label class="chk"><input id="scOcr" type="checkbox" checked> Recognize text, so the PDF can be searched (OCR, on this computer)</label>
+        <span class="spacer"></span><span class="note">Photos never leave this computer</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- All tools -->
 <div id="toolsView" class="view" hidden>
   <div class="vhead">
@@ -743,6 +807,7 @@
 <input id="fAdd" type="file" accept="application/pdf,.pdf" multiple hidden>
 <input id="fImg" type="file" accept="image/*" hidden>
 <input id="fImgs" type="file" accept="image/*" multiple hidden>
+<input id="fScan" type="file" accept="image/*" multiple hidden>
 <input id="fSigImg" type="file" accept="image/*" hidden>
 
 <dialog id="sigDlg" class="dlg">
@@ -802,6 +867,21 @@
     <p class="note" style="margin: 0; line-height: 1.5">Each fingerprint identifies the exact file that person received. Anyone with an earlier copy can check it is the same file.
       Signers' identities are not checked by anyone: this records who said they signed, and when.</p></div>
   <div class="dlg-f"><span class="spacer"></span><button type="button" class="btn primary" data-close>Close</button></div>
+</dialog>
+<dialog id="ocrDlg" class="dlg" style="width: 520px">
+  <div class="dlg-h"><h2>Recognize text (OCR)</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b">
+    <p style="margin: 0; line-height: 1.5">Reads the words on scanned pages and photos, so you can search, select and copy them, here and in other PDF readers.
+      It runs on this computer; nothing is uploaded. The page looks exactly the same: the text is added invisibly over each word.</p>
+    <div><span class="lab">Pages</span><div class="radios">
+      <label class="rchip"><input type="radio" name="ocrPages" value="empty" checked><span id="ocrEmptyLbl">Pages without text</span></label>
+      <label class="rchip"><input type="radio" name="ocrPages" value="cur">Current page</label>
+      <label class="rchip"><input type="radio" name="ocrPages" value="all"><span id="ocrAllLbl">All pages</span></label>
+    </div></div>
+    <p class="note" style="margin: 0">Language: English. Turn sideways pages upright first. Each page takes a few seconds.</p>
+    <div id="ocrProg" hidden><div class="ocrbar"><i></i></div><span id="ocrMsg" class="note"></span></div>
+  </div>
+  <div class="dlg-f"><span class="spacer"></span><button id="ocrStop" type="button" class="btn ghost">Cancel</button><button id="ocrGo" type="button" class="btn primary"><svg viewBox="0 0 24 24"><use href="#i-scan"/></svg>Recognize text</button></div>
 </dialog>
 <dialog id="keysDlg" class="dlg" style="width: 620px">
   <div class="dlg-h"><h2>Keyboard shortcuts</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
@@ -934,6 +1014,11 @@
 <script src="vendor/pdf.min.js"></script>
 <script type="text/plain" id="pdfWorkerSrc" data-src="vendor/pdf.worker.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
+<!-- Text recognition (Tesseract), carried as text and only started when Recognize text is used. -->
+<script type="text/plain" id="ocrLib" data-src="vendor/ocr/tesseract.min.js"></script>
+<script type="text/plain" id="ocrWorker" data-src="vendor/ocr/tesseract-worker.min.js"></script>
+<script type="text/plain" id="ocrCore" data-src="vendor/ocr/tesseract-core-simd-lstm.wasm.js"></script>
+<script type="text/plain" id="ocrEng" data-src="vendor/ocr/eng-data.js"></script>
 <script>
 'use strict';
 const { PDFDocument, StandardFonts, rgb, degrees, LineCapStyle, BlendMode, PDFHexString, PDFString } = PDFLib;
@@ -1054,6 +1139,7 @@ async function openFiles(files, append, handles) {
   if (enc) status(`"${enc.name}" is protected. To edit it, first print it to PDF (Ctrl+P → Save as PDF) and open that copy.`, true);
   else if (S.pages.length) status(`${S.pages.length} page${S.pages.length > 1 ? 's' : ''} loaded. ` + HINTS[S.tool]);
   setupSigning();
+  if (!append && S.pages.length && !enc) scanHint();
   if (S.pages.length && handles && handles[0] && !append) recentAdd(handles[0], S.pages.length);
   if (S.pages.length && S.afterOpen) { const f = S.afterOpen; S.afterOpen = null; setTimeout(f, 0); }
   else S.afterOpen = null;
@@ -3373,6 +3459,7 @@ async function offerRecovery() {
 // Home screen task cards: open a PDF, then go straight to the tool.
 function startTask(task) {
   if (task === 'images') { $('#fImgs').click(); return; }
+  if (task === 'scan') { startScan(); return; }
   const after = { edit: () => setTool('edit'), sign: () => { setTool('sign'); openSign(); }, merge: () => openOrg(), annotate: () => setTool('highlight'), request: startRequest }[task];
   if (S.pages.length) { after(); return; }
   S.afterOpen = after; pickPdfs(task === 'merge', false);
@@ -3540,7 +3627,9 @@ const TOOLS = [
   ]],
   ['Convert', [
     ['i-pdf2x', 'PDF to pictures', 'Save pages as PNG or JPEG files.', () => openImgExport()],
-    ['i-x2pdf', 'Pictures to PDF', 'Turn photos or scans into a PDF.', () => $('#fImgs').click(), true],
+    ['i-scan', 'Scan to PDF', 'Photos of documents: find the edges, straighten, clean up and recognize the text.', () => startScan(), true],
+    ['i-x2pdf', 'Pictures to PDF', 'Put pictures on pages as they are, one per page.', () => $('#fImgs').click(), true],
+    ['i-scan', 'Recognize text (OCR)', 'Make scanned pages searchable and copyable. Runs on this computer.', () => openOcr()],
   ]],
 ];
 function openTools() { $('#toolsView').hidden = false; $('#toolSearch').value = ''; renderTools(); $('#toolSearch').focus(); }
@@ -4131,6 +4220,434 @@ function openHistory() {
   $('#histDlg').showModal();
 }
 
+/* ---------- recognize text (OCR) ----------
+   Scanned pages are pictures, with no text to search or copy. Tesseract, bundled in this file, reads the
+   words in a background worker on this computer, and invisible text is laid over each word, so the page can be
+   searched, selected and copied here and in other PDF readers. The English trained data is in this file too:
+   the worker is handed it directly, so nothing is downloaded. */
+const OCR = { worker: null, urls: null, cancel: false, busy: false, onProgress: null };
+const ocrTag = id => { const el = document.getElementById(id); return el && el.textContent.length > 1000 ? el : null; };
+const jsBlob = text => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+function loadScript(src) {
+  return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('Could not load the text recognition engine.')); document.head.append(s); });
+}
+// WebAssembly SIMD (every current browser has it): a tiny module that only validates where SIMD exists.
+const ocrSupported = () => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } };
+async function ocrUrls() {
+  if (OCR.urls) return OCR.urls;
+  const lib = ocrTag('ocrLib'), wk = ocrTag('ocrWorker'), core = ocrTag('ocrCore'), eng = ocrTag('ocrEng');
+  if (!wk || !core || !eng) throw new Error('Text recognition works in the built app (PDF-Editor.html from Releases, or dist/ after build.py), not in the source folder.');
+  if (!window.Tesseract) await loadScript(jsBlob(lib.textContent));
+  const m = eng.textContent.match(/"([A-Za-z0-9+/=]{1000,})"/);
+  if (!m) throw new Error('The text recognition data is missing from this copy of the app.');
+  // One self-contained worker script: a stand-in fetch that answers "<langPath>/eng.traineddata.gz" from the
+  // copy carried in this file, then the engine, then Tesseract's worker code. A worker started from a page opened
+  // as a file cannot load further scripts, so everything it needs is in the script it starts from.
+  const prelude = `const B64=${JSON.stringify(m[1])},F=self.fetch.bind(self);`
+    + `self.fetch=(u,o)=>{if(String(u).endsWith('/eng.traineddata.gz')){const s=atob(B64),a=new Uint8Array(s.length);`
+    + `for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return Promise.resolve(new Response(a));}return F(u,o);};\n`;
+  OCR.urls = { worker: URL.createObjectURL(new Blob([prelude, core.textContent, ';\n', wk.textContent], { type: 'text/javascript' })) };
+  [lib, wk, core, eng].forEach(el => { el.textContent = ''; });   // the copies in the page are no longer needed
+  return OCR.urls;
+}
+async function ocrWorker() {
+  if (OCR.worker) return OCR.worker;
+  if (typeof WebAssembly !== 'object' || !ocrSupported()) throw new Error('This browser is too old for text recognition. Use a current Chrome, Edge, Firefox or Safari.');
+  const u = await ocrUrls();
+  OCR.worker = await Tesseract.createWorker('eng', 1, {
+    workerPath: u.worker, workerBlobURL: false, corePath: 'bundled/tesseract-core.js', langPath: 'local', gzip: true, cacheMethod: 'none',
+    logger: m => { if (OCR.onProgress) OCR.onProgress(m); },
+  });
+  return OCR.worker;
+}
+
+// Read one page as it looks on screen (its rotation included). Returns lines of words in page-picture pixels.
+async function ocrPage(i) {
+  const p = S.pages[i], info = await pageInfo(p), pg = info.pg;
+  const base = pg.getViewport({ scale: 1, rotation: info.rot });
+  const k = Math.min(300 / 72, 3600 / Math.max(base.width, base.height));
+  const vp = pg.getViewport({ scale: k, rotation: info.rot });
+  const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await pg.render({ canvasContext: g, viewport: vp }).promise;
+  const w = await ocrWorker();
+  const { data } = await w.recognize(c, {}, { blocks: true, text: false });
+  c.width = c.height = 0;
+  const lines = [];
+  for (const b of data.blocks || []) for (const par of b.paragraphs || []) for (const ln of par.lines || []) {
+    const words = (ln.words || []).filter(x => x.text && x.text.trim() && x.confidence >= 30).map(x => ({ t: x.text.trim(), b: x.bbox }));
+    if (words.length) lines.push({ b: ln.bbox, base: ln.baseline, words });
+  }
+  return { vp, k, lines, src: p.src, idx: p.idx };
+}
+
+// Lay each line over the page as invisible text (text rendering mode 3). A line is one run of text, so search,
+// selection and copying see whole lines; small adjustments between words put each word exactly where it was found.
+function addInvisibleText(doc, page, font, r, warnings) {
+  const { pushGraphicsState, popGraphicsState, beginText, endText, setFontAndSize, setTextRenderingMode, TextRenderingMode, setTextMatrix, PDFOperator } = PDFLib;
+  page.setFont(font);
+  const key = page.fontKey, ops = [pushGraphicsState(), beginText(), setTextRenderingMode(TextRenderingMode.Invisible)];
+  let n = 0;
+  for (const ln of r.lines) {
+    const lh = Math.max(1, ln.b.y1 - ln.b.y0), size = Math.max(2, lh / r.k * 0.8);
+    const bl = ln.base && ln.base.x1 !== ln.base.x0 ? ln.base : null, w0 = ln.words[0];
+    const by = bl ? bl.y0 + (w0.b.x0 - bl.x0) * (bl.y1 - bl.y0) / (bl.x1 - bl.x0) : ln.b.y1 - lh * 0.22;
+    const [X, Y] = r.vp.convertToPdfPoint(w0.b.x0, by), [X2, Y2] = r.vp.convertToPdfPoint(w0.b.x0 + 100, by);
+    const L = Math.hypot(X2 - X, Y2 - Y) || 1, cs = (X2 - X) / L, sn = (Y2 - Y) / L;
+    const words = ln.words.map(w => { const t = encodable(font, w.t, warnings); return { t, nat: font.widthOfTextAtSize(t, size) || 1, x: (w.b.x0 - w0.b.x0) / r.k, wd: (w.b.x1 - w.b.x0) / r.k }; });
+    // One horizontal stretch for the line, so each word's letters roughly cover the word on the page.
+    const sx = Math.max(0.05, words.reduce((a, w) => a + w.wd, 0) / words.reduce((a, w) => a + w.nat, 0));
+    const tj = [];
+    words.forEach((w, k) => {
+      const shown = k < words.length - 1 ? w.t + ' ' : w.t;
+      tj.push(font.encodeText(shown));
+      if (k < words.length - 1) {
+        const end = w.x / sx + font.widthOfTextAtSize(shown, size), next = words[k + 1].x / sx;
+        tj.push(-(next - end) * 1000 / size);
+      }
+    });
+    ops.push(setFontAndSize(key, size), setTextMatrix(sx * cs, sx * sn, -sn, cs, X, Y), PDFOperator.of('TJ', [doc.context.obj(tj)]));
+    n += words.length;
+  }
+  ops.push(endText(), popGraphicsState());
+  if (n) page.pushOperators(...ops);
+  return n;
+}
+
+// Put the recognized words into each source PDF, then reload it so search, selection and copying see them.
+async function applyOcr(results) {
+  const warnings = [];
+  let words = 0;
+  for (const si of [...new Set(results.map(r => r.src))]) {
+    const src = S.sources[si], doc = await PDFDocument.load(src.bytes, { ignoreEncryption: true }), font = await doc.embedFont(StandardFonts.Helvetica);
+    for (const r of results.filter(x => x.src === si)) words += addInvisibleText(doc, doc.getPage(r.idx), font, r, warnings);
+    const bytes = await doc.save(), old = src.pdf;
+    src.bytes = bytes; src.pdf = await openPdf(bytes.slice()).promise; old.destroy().catch(() => {});
+    recoveryKept.delete(src);
+  }
+  for (const p of S.pages) { p._items = null; p._fitems = null; }
+  thumbCache.clear(); S.dirty = true;
+  await renderAll();
+  return { words, warnings };
+}
+
+async function pageHasText(p) {
+  try { const tc = await (await S.sources[p.src].pdf.getPage(p.idx + 1)).getTextContent(); return tc.items.reduce((n, t) => n + (t.str || '').replace(/\s+/g, '').length, 0) >= 10; }
+  catch (e) { return false; }
+}
+async function openOcr() {
+  if (!needDoc()) return;
+  const d = $('#ocrDlg'); if (d.open) return;
+  $('#ocrProg').hidden = true; $('#ocrGo').disabled = false; $('#ocrGo').hidden = false; $('#ocrMsg').textContent = '';
+  const empty = [];
+  for (let i = 0; i < S.pages.length; i++) if (!S.sources[S.pages[i].src].blank && !await pageHasText(S.pages[i])) empty.push(i);
+  d._empty = empty;
+  $('#ocrEmptyLbl').textContent = empty.length ? `Pages without text (${empty.length})` : 'Pages without text (none found)';
+  document.querySelector(`input[name=ocrPages][value=${empty.length ? 'empty' : 'cur'}]`).checked = true;
+  $('#ocrAllLbl').textContent = S.pages.length > 1 ? `All ${S.pages.length} pages` : 'The page';
+  d.showModal();
+}
+// Read the given pages and add their text. msg(text, fraction) reports progress; by default in the status bar.
+async function ocrRun(list, msg = (t) => status(t)) {
+  const results = [];
+  let at = 0;
+  OCR.busy = true; OCR.cancel = false;
+  OCR.onProgress = m => {
+    const part = m.status === 'recognizing text' ? m.progress || 0 : 0;
+    msg(m.status && m.status !== 'recognizing text' ? 'Starting the text recognition engine…' : `Reading text on page ${list[at] + 1} (${at + 1} of ${list.length})…`,
+        (at + part) / list.length);
+  };
+  try {
+    msg('Starting the text recognition engine…', 0);
+    for (at = 0; at < list.length && !OCR.cancel; at++) { OCR.onProgress({ status: 'recognizing text', progress: 0 }); results.push(await ocrPage(list[at])); }
+    if (!results.length) { status('Text recognition stopped.'); return null; }
+    msg('Adding the text to the pages…', 1);
+    const r = await applyOcr(results);
+    status(r.words
+      ? `Found ${r.words} words on ${results.length} page${results.length > 1 ? 's' : ''}. Search (Ctrl+F), select and copy now work there. Save to keep it.${OCR.cancel ? ' (Stopped early.)' : ''}`
+      : 'No readable text was found. Very small, blurry or handwritten text may not be recognized.', !r.words);
+    return r;
+  } catch (e) {
+    console.error(e); status('Text recognition failed: ' + (e.message || e), true); return null;
+  } finally { OCR.busy = false; OCR.onProgress = null; }
+}
+$('#ocrGo').onclick = async () => {
+  const d = $('#ocrDlg'), mode = document.querySelector('input[name=ocrPages]:checked').value;
+  const list = mode === 'empty' ? d._empty : mode === 'all' ? S.pages.map((_, i) => i) : [currentPage()];
+  if (!list.length) { status('No pages to read. Choose All pages or Current page.', true); return; }
+  $('#ocrGo').disabled = true; $('#ocrProg').hidden = false;
+  await ocrRun(list, (t, f) => { $('#ocrMsg').textContent = t; $('#ocrProg i').style.width = Math.round(f * 100) + '%'; });
+  d.close();
+};
+$('#ocrDlg').addEventListener('cancel', e => { if (OCR.busy) { e.preventDefault(); OCR.cancel = true; $('#ocrMsg').textContent = 'Stopping after this page…'; } });
+$('#ocrStop').onclick = () => { if (OCR.busy) { OCR.cancel = true; $('#ocrMsg').textContent = 'Stopping after this page…'; } else $('#ocrDlg').close(); };
+
+// After opening, point out scans: a first page with no text at all is very likely a picture of a page.
+async function scanHint() {
+  if (S.pages.length && !S.sources[0].req && !(await pageHasText(S.pages[0]))) {
+    status('This looks like a scan, so its text cannot be searched yet. All tools → Recognize text (OCR) fixes that.');
+  }
+}
+
+/* ---------- Scan to PDF: photos of documents become clean, straight pages ----------
+   For each photo the paper's corners are found (the largest bright area), the page is straightened with a
+   perspective correction, and a look is applied: original colours, clean (whiter paper, darker ink), grey, or
+   black and white. Everything happens in this window. */
+const SC = { items: [], cur: -1, drag: -1 };
+const LOOKS = { orig: 'Original', clean: 'Clean', grey: 'Grey', bw: 'Black & white' };
+
+async function scanAdd(files) {
+  for (const f of files) {
+    try {
+      const img = await loadImg(await readDataUrl(f));
+      const k = Math.min(1, 3200 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const it = { name: f.name, src: c, rot: 0, look: SC.items.length ? SC.items[SC.items.length - 1].look : 'clean', auto: true };
+      it.quad = findPaper(c); it.found = !!it.quad; if (!it.quad) it.quad = wholeQuad(c);
+      SC.items.push(it);
+    } catch (e) { status(`"${f.name}" is not a picture this browser can read.`, true); }
+  }
+  if (SC.cur < 0 && SC.items.length) SC.cur = 0;
+}
+const wholeQuad = c => [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]];
+
+// The paper is usually the largest bright, connected area. Returns its corners, or null if nothing convincing.
+function findPaper(c) {
+  const k = 360 / Math.max(c.width, c.height), W = Math.max(8, Math.round(c.width * k)), H = Math.max(8, Math.round(c.height * k));
+  const t = document.createElement('canvas'); t.width = W; t.height = H;
+  const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data, N = W * H, L = new Uint8Array(N), hist = new Array(256).fill(0);
+  for (let i = 0; i < N; i++) {
+    const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    const v = Math.max(0, Math.round(0.299 * r + 0.587 * gg + 0.114 * b - (mx - mn) * 0.5));   // bright and not colourful
+    L[i] = v; hist[v]++;
+  }
+  // Otsu's threshold between paper and background.
+  let sum = 0; for (let v = 0; v < 256; v++) sum += v * hist[v];
+  let sB = 0, wB = 0, best = 0, th = 128;
+  for (let v = 0; v < 256; v++) {
+    wB += hist[v]; if (!wB) continue; const wF = N - wB; if (!wF) break;
+    sB += v * hist[v]; const mB = sB / wB, mF = (sum - sB) / wF, bt = wB * wF * (mB - mF) * (mB - mF);
+    if (bt > best) { best = bt; th = v; }
+  }
+  const lab = new Int32Array(N).fill(-1), stack = new Int32Array(N);
+  let bestN = 0, bestId = -1;
+  for (let s = 0; s < N; s++) {
+    if (L[s] <= th || lab[s] >= 0) continue;
+    let sp = 0, n = 0; stack[sp++] = s; lab[s] = s;
+    while (sp) {
+      const p = stack[--sp]; n++;
+      const x = p % W, y = (p / W) | 0;
+      if (x > 0 && L[p - 1] > th && lab[p - 1] < 0) { lab[p - 1] = s; stack[sp++] = p - 1; }
+      if (x < W - 1 && L[p + 1] > th && lab[p + 1] < 0) { lab[p + 1] = s; stack[sp++] = p + 1; }
+      if (y > 0 && L[p - W] > th && lab[p - W] < 0) { lab[p - W] = s; stack[sp++] = p - W; }
+      if (y < H - 1 && L[p + W] > th && lab[p + W] < 0) { lab[p + W] = s; stack[sp++] = p + W; }
+    }
+    if (n > bestN) { bestN = n; bestId = s; }
+  }
+  if (bestN < N * 0.12 || bestN > N * 0.985) return null;
+  let tl = null, tr = null, br = null, bl = null;
+  for (let p = 0; p < N; p++) {
+    if (lab[p] !== bestId) continue;
+    const x = p % W, y = (p / W) | 0;
+    if (!tl || x + y < tl[0] + tl[1]) tl = [x, y];
+    if (!br || x + y > br[0] + br[1]) br = [x, y];
+    if (!tr || x - y > tr[0] - tr[1]) tr = [x, y];
+    if (!bl || x - y < bl[0] - bl[1]) bl = [x, y];
+  }
+  const q = [tl, tr, br, bl].map(([x, y]) => [Math.min(c.width, (x + 0.5) / k), Math.min(c.height, (y + 0.5) / k)]);
+  // Reject shapes that are not page-like (a sliver, or corners that crossed).
+  const area = Math.abs(q.reduce((a, p, i) => { const n = q[(i + 1) % 4]; return a + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2;
+  return area > c.width * c.height * 0.1 ? q : null;
+}
+
+// Map the unit square onto a four-cornered shape (Heckbert's projective mapping). Corners: TL, TR, BR, BL.
+function squareToQuad(q) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  let g = 0, h = 0;
+  if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
+    const den = dx1 * dy2 - dx2 * dy1 || 1e-9;
+    g = (dx3 * dy2 - dx2 * dy3) / den; h = (dx1 * dy3 - dx3 * dy1) / den;
+  }
+  const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+  return (u, v) => { const w = g * u + h * v + 1; return [(a * u + b * v + x0) / w, (d * u + e * v + y0) / w]; };
+}
+const dist2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+
+// Straighten the chosen area of the photo into a flat page, at most maxSide pixels long.
+function warpPage(it, maxSide) {
+  const q = it.quad, src = it.src;
+  let W = Math.max(dist2(q[0], q[1]), dist2(q[3], q[2])), H = Math.max(dist2(q[0], q[3]), dist2(q[1], q[2]));
+  const k = Math.min(1, maxSide / Math.max(W, H)); W = Math.max(1, Math.round(W * k)); H = Math.max(1, Math.round(H * k));
+  const sd = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, src.width, src.height).data, SW = src.width, SH = src.height;
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const og = out.getContext('2d'), im = og.createImageData(W, H), od = im.data, map = squareToQuad(q);
+  for (let y = 0; y < H; y++) {
+    const v = (y + 0.5) / H;
+    for (let x = 0; x < W; x++) {
+      let [sx, sy] = map((x + 0.5) / W, v); sx -= 0.5; sy -= 0.5;
+      const x0 = Math.max(0, Math.min(SW - 1, Math.floor(sx))), y0 = Math.max(0, Math.min(SH - 1, Math.floor(sy)));
+      const x1 = Math.min(SW - 1, x0 + 1), y1 = Math.min(SH - 1, y0 + 1), fx = Math.max(0, Math.min(1, sx - x0)), fy = Math.max(0, Math.min(1, sy - y0));
+      const o = (y * W + x) * 4, a = (y0 * SW + x0) * 4, b = (y0 * SW + x1) * 4, c = (y1 * SW + x0) * 4, dd = (y1 * SW + x1) * 4;
+      for (let ch = 0; ch < 3; ch++) od[o + ch] = (sd[a + ch] * (1 - fx) + sd[b + ch] * fx) * (1 - fy) + (sd[c + ch] * (1 - fx) + sd[dd + ch] * fx) * fy;
+      od[o + 3] = 255;
+    }
+  }
+  og.putImageData(im, 0, 0);
+  return rotateCanvas(out, it.rot);
+}
+function rotateCanvas(c, rot) {
+  rot = ((rot % 360) + 360) % 360; if (!rot) return c;
+  const o = document.createElement('canvas'); o.width = rot % 180 ? c.height : c.width; o.height = rot % 180 ? c.width : c.height;
+  const g = o.getContext('2d'); g.translate(o.width / 2, o.height / 2); g.rotate(rot * Math.PI / 180); g.drawImage(c, -c.width / 2, -c.height / 2);
+  return o;
+}
+
+// Looks. Clean and Grey stretch the brightness so the paper becomes white and the ink dark;
+// Black & white compares each pixel with its neighbourhood, which copes with uneven lighting.
+function applyLook(c, look) {
+  if (look === 'orig') return c;
+  const W = c.width, H = c.height, g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, W, H), d = im.data, N = W * H;
+  const lum = new Uint8Array(N), hist = new Array(256).fill(0);
+  for (let i = 0; i < N; i++) { const v = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) | 0; lum[i] = v; hist[v]++; }
+  if (look === 'bw') {
+    const S2 = new Float64Array((W + 1) * (H + 1)), r = Math.max(8, Math.round(Math.max(W, H) / 40));
+    for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += lum[y * W + x]; S2[(y + 1) * (W + 1) + x + 1] = S2[y * (W + 1) + x + 1] + row; } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const xa = Math.max(0, x - r), xb = Math.min(W, x + r + 1), ya = Math.max(0, y - r), yb = Math.min(H, y + r + 1);
+      const mean = (S2[yb * (W + 1) + xb] - S2[ya * (W + 1) + xb] - S2[yb * (W + 1) + xa] + S2[ya * (W + 1) + xa]) / ((xb - xa) * (yb - ya));
+      const v = lum[y * W + x] < mean * 0.86 ? 0 : 255, o = (y * W + x) * 4; d[o] = d[o + 1] = d[o + 2] = v;
+    }
+  } else {
+    const pctOf = (h, f) => { let n = 0, t = N * f; for (let v = 0; v < 256; v++) { n += h[v]; if (n >= t) return v; } return 255; };
+    // The paper sets the white point; the black point sits well below it even when the page is nearly blank.
+    const makeCurve = (h, f, gamma) => {
+      const hi = Math.max(60, pctOf(h, f)), lo = Math.max(0, Math.min(pctOf(h, 0.02), hi - 90)), cv = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) { const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); cv[v] = Math.round(255 * Math.pow(t, gamma)); }
+      return cv;
+    };
+    if (look === 'grey') {
+      const cv = makeCurve(hist, 0.9, 1.1);
+      for (let i = 0; i < N; i++) { const o = i * 4; d[o] = d[o + 1] = d[o + 2] = cv[lum[i]]; }
+    } else {
+      // Clean: each colour gets its own white point, so cream or bluish paper turns white too.
+      const hs = [0, 1, 2].map(() => new Array(256).fill(0));
+      for (let i = 0; i < N; i++) for (let ch = 0; ch < 3; ch++) hs[ch][d[i * 4 + ch]]++;
+      const cvs = hs.map(h => makeCurve(h, 0.82, 1.25));
+      for (let i = 0; i < N; i++) { const o = i * 4; for (let ch = 0; ch < 3; ch++) d[o + ch] = cvs[ch][d[o + ch]]; }
+    }
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+
+/* ----- the Scan to PDF screen ----- */
+function openScan() { $('#scanView').hidden = false; renderScan(); }
+function closeScan() { $('#scanView').hidden = true; SC.items = []; SC.cur = -1; }
+function renderScanList() {
+  $('#scSub').textContent = SC.items.length ? `${SC.items.length} page${SC.items.length > 1 ? 's' : ''}` : '';
+  $('#scList').replaceChildren(...SC.items.map((it, k) => {
+    const b = document.createElement('div'); b.className = 'scth' + (k === SC.cur ? ' on' : ''); b.title = it.name;
+    const t = document.createElement('canvas'), kk = 120 / Math.max(it.src.width, it.src.height);
+    t.width = Math.round(it.src.width * kk); t.height = Math.round(it.src.height * kk); t.getContext('2d').drawImage(it.src, 0, 0, t.width, t.height);
+    const n = document.createElement('span'); n.textContent = k + 1;
+    const acts = document.createElement('div'); acts.className = 'scacts';
+    for (const [lab, ic, fn] of [['Move up', 'i-up', () => scanMove(k, -1)], ['Move down', 'i-down', () => scanMove(k, 1)], ['Remove', 'i-trash', () => scanRemove(k)]]) {
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'btn icon'; x.title = lab; x.setAttribute('aria-label', lab); x.innerHTML = ICON(ic);
+      x.onclick = e => { e.stopPropagation(); fn(); }; acts.append(x);
+    }
+    b.append(t, n, acts); b.onclick = () => { SC.cur = k; renderScan(); };
+    return b;
+  }));
+}
+function scanMove(k, by) { const j = k + by; if (j < 0 || j >= SC.items.length) return; [SC.items[k], SC.items[j]] = [SC.items[j], SC.items[k]]; if (SC.cur === k) SC.cur = j; else if (SC.cur === j) SC.cur = k; renderScan(); }
+function scanRemove(k) { SC.items.splice(k, 1); if (SC.cur >= SC.items.length) SC.cur = SC.items.length - 1; renderScan(); }
+let scanPrevT = 0;
+function renderScan() {
+  renderScanList();
+  const it = SC.items[SC.cur], has = !!it;
+  $('#scEmpty').hidden = has; $('#scWork').hidden = !has; $('#scMake').disabled = !SC.items.length;
+  if (!has) return;
+  const stage = $('#scStage'), cv = $('#scCanvas'), box = stage.getBoundingClientRect();
+  const k = Math.min((box.width - 40) / it.src.width, (box.height - 40) / it.src.height);
+  cv.width = Math.round(it.src.width * k); cv.height = Math.round(it.src.height * k);
+  cv.getContext('2d').drawImage(it.src, 0, 0, cv.width, cv.height);
+  cv._k = k;
+  document.querySelectorAll('#scLooks [data-look]').forEach(b => b.classList.toggle('on', b.dataset.look === it.look));
+  $('#scCropAuto').classList.toggle('on', it.auto); $('#scCropAll').classList.toggle('on', !it.auto);
+  $('#scNote').textContent = it.auto ? (it.found ? 'Drag the corners to fit the page exactly.' : 'Could not find the page edges in this photo. Drag the corners to the page.') : 'Using the whole picture.';
+  drawQuad();
+  clearTimeout(scanPrevT); scanPrevT = setTimeout(scanPreview, 60);
+}
+function drawQuad() {
+  const it = SC.items[SC.cur], cv = $('#scCanvas'), k = cv._k, svg = $('#scQuad');
+  const ox = cv.offsetLeft, oy = cv.offsetTop, pts = it.quad.map(([x, y]) => [ox + x * k, oy + y * k]);
+  svg.innerHTML = `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="rgba(37,99,235,.12)" stroke="#2563eb" stroke-width="2"/>`;
+  document.querySelectorAll('#scStage .schd').forEach((h, i) => { h.style.left = pts[i][0] + 'px'; h.style.top = pts[i][1] + 'px'; h.hidden = !it.auto; });
+}
+function scanPreview() {
+  const it = SC.items[SC.cur]; if (!it) return;
+  const c = applyLook(warpPage(it, 900), it.look), pv = $('#scPrev');
+  pv.width = c.width; pv.height = c.height; pv.getContext('2d').drawImage(c, 0, 0);
+}
+document.querySelectorAll('#scStage .schd').forEach((h, i) => {
+  h.addEventListener('pointerdown', e => {
+    e.preventDefault(); h.setPointerCapture(e.pointerId); SC.drag = i;
+    const mv = ev => {
+      const it = SC.items[SC.cur], cv = $('#scCanvas'), r = cv.getBoundingClientRect(), k = cv._k;
+      it.quad[i] = [Math.max(0, Math.min(it.src.width, (ev.clientX - r.left) / k)), Math.max(0, Math.min(it.src.height, (ev.clientY - r.top) / k))];
+      drawQuad(); clearTimeout(scanPrevT); scanPrevT = setTimeout(scanPreview, 120);
+    };
+    const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); SC.drag = -1; };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up);
+  });
+});
+document.querySelectorAll('#scLooks [data-look]').forEach(b => b.addEventListener('click', () => { const it = SC.items[SC.cur]; if (it) { it.look = b.dataset.look; renderScan(); } }));
+$('#scLookAll').onclick = () => { const it = SC.items[SC.cur]; if (!it) return; SC.items.forEach(x => { x.look = it.look; }); status(`${LOOKS[it.look]} is used for every page.`); };
+$('#scCropAuto').onclick = () => { const it = SC.items[SC.cur]; if (!it) return; it.auto = true; it.quad = findPaper(it.src) || wholeQuad(it.src); renderScan(); };
+$('#scCropAll').onclick = () => { const it = SC.items[SC.cur]; if (!it) return; it.auto = false; it.quad = wholeQuad(it.src); renderScan(); };
+$('#scRotL').onclick = () => { const it = SC.items[SC.cur]; if (it) { it.rot -= 90; renderScan(); } };
+$('#scRotR').onclick = () => { const it = SC.items[SC.cur]; if (it) { it.rot += 90; renderScan(); } };
+$('#scBack').onclick = closeScan;
+$('#scAdd').onclick = () => $('#fScan').click();
+$('#fScan').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; if (!files.length) return; await scanAdd(files); if ($('#scanView').hidden) openScan(); else renderScan(); };
+window.addEventListener('resize', () => { if (!$('#scanView').hidden && SC.items.length) renderScan(); });
+$('#scSize').value = /^en-US|^en-CA|^es-MX/.test(navigator.language || '') ? 'letter' : 'a4';
+
+// Build the PDF: one page per photo, the straightened page filling the paper size chosen.
+async function buildScanPdf() {
+  const d = await PDFDocument.create(), size = $('#scSize').value;
+  for (const it of SC.items) {
+    const c = applyLook(warpPage(it, 2600), it.look);
+    const jpg = await d.embedJpg(dataUrlBytes(c.toDataURL('image/jpeg', it.look === 'bw' ? 0.8 : 0.86)));
+    const land = c.width > c.height;
+    let PW, PH;
+    if (size === 'fit') { PW = land ? 842 : 595; PH = PW * c.height / c.width; }
+    else { const [a, b] = size === 'letter' ? [612, 792] : [595.28, 841.89]; [PW, PH] = land ? [b, a] : [a, b]; }
+    const k = Math.min(PW / c.width, PH / c.height), w = c.width * k, h = c.height * k;
+    d.addPage([PW, PH]).drawImage(jpg, { x: (PW - w) / 2, y: (PH - h) / 2, width: w, height: h });
+    c.width = c.height = 0;
+  }
+  return d.save();
+}
+$('#scMake').onclick = async () => {
+  if (!SC.items.length) return;
+  $('#scMake').disabled = true; status(`Making a PDF from ${SC.items.length} page${SC.items.length > 1 ? 's' : ''}…`);
+  try {
+    const n = SC.items.length, bytes = await buildScanPdf(), had = S.pages.length > 0, first = S.pages.length;
+    const name = (n === 1 ? SC.items[0].name.replace(/\.[^.]+$/, '') : 'scan') + '.pdf', ocr = $('#scOcr').checked;
+    closeScan();
+    await openFiles([new File([bytes], name, { type: 'application/pdf' })], had);
+    S.dirty = true; updateUi();
+    if (ocr) await ocrRun(S.pages.map((_, i) => i).slice(had ? first : 0));
+    else status(had ? `Added ${n} scanned page${n > 1 ? 's' : ''} at the end.` : `Made a ${n}-page PDF from your photos. Click Save to keep it.`);
+  } catch (e) { console.error(e); status('Could not make the PDF: ' + (e.message || e), true); }
+  finally { $('#scMake').disabled = false; }
+};
+async function startScan() { $('#fScan').click(); }
+
 /* ---------- built-in self-test: open index.html?selftest=1 ---------- */
 if (new URLSearchParams(location.search).has('selftest')) (async () => {
   const pre = document.createElement('pre'); pre.id = 'selftest'; pre.textContent = 'SELFTEST running…'; document.body.prepend(pre);
@@ -4434,6 +4951,62 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
          `pages=${lib2.getPageCount()}`);
       ok('signing bar shows completed', !$('#signBar').hidden && $('#signBar').classList.contains('done') && !SG.pk);
       await pdf2.destroy();
+    }
+
+    // Recognize text: a page that is only a picture of text becomes searchable, with the words where they appear.
+    {
+      const pc = document.createElement('canvas'); pc.width = 1275; pc.height = 1650;   // US Letter at 150 dpi
+      const pg2 = pc.getContext('2d'); pg2.fillStyle = '#fff'; pg2.fillRect(0, 0, pc.width, pc.height);
+      pg2.fillStyle = '#111'; pg2.font = 'bold 54px Arial'; pg2.fillText('INVOICE 2026', 150, 220);
+      pg2.font = '36px Arial'; pg2.fillText('Total amount due: 1,250 dollars', 150, 360); pg2.fillText('Thank you for your business', 150, 440);
+      const dj = await PDFDocument.create(), jim = await dj.embedJpg(dataUrlBytes(pc.toDataURL('image/jpeg', 0.92)));
+      dj.addPage([612, 792]).drawImage(jim, { x: 0, y: 0, width: 612, height: 792 });
+      S.dirty = false;
+      await openFiles([new File([await dj.save()], 'scan.pdf', { type: 'application/pdf' })], false);
+      ok('scan detected as having no text', !(await pageHasText(S.pages[0])));
+      const t0 = performance.now();
+      const res = await ocrPage(0);
+      const r = await applyOcr([res]);
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      const tc = await (await S.sources[0].pdf.getPage(1)).getTextContent(), all = tc.items.map(t => t.str).join(' ');
+      ok('recognize text finds the words', /INVOICE/.test(all) && /2026/.test(all) && /Total/.test(all) && /business/.test(all), `${r.words} words in ${secs}s: ${all.slice(0, 80)}`);
+      // "Total" was drawn at x=150px, baseline 360px on a 150 dpi picture: 72pt, 792 - 172.8pt in PDF terms.
+      const it = tc.items.find(t => /^Total/.test(t.str));
+      ok('recognized word sits where it is on the page', !!it && Math.abs(it.transform[4] - 72) < 4 && Math.abs(it.transform[5] - (792 - 172.8)) < 5,
+         it ? `x=${it.transform[4].toFixed(1)} y=${it.transform[5].toFixed(1)}` : 'missing');
+      const fr = await runFind('amount due', true);
+      ok('search finds recognized text', F.hits.length >= 1, String(F.hits.length));
+      F.hits = []; F.q = '';
+      const saved = await buildPdf();
+      const sv = await openPdf(saved.bytes.slice()).promise;
+      ok('saved copy keeps the recognized text', ((await (await sv.getPage(1)).getTextContent()).items.map(t => t.str).join(' ')).includes('business'));
+      await sv.destroy();
+    }
+
+    // Scan to PDF: a tilted photo of a page on a dark table is found, straightened, cleaned and read.
+    {
+      const ph = document.createElement('canvas'); ph.width = 1600; ph.height = 1200;
+      const q = ph.getContext('2d'); q.fillStyle = '#4a3b2f'; q.fillRect(0, 0, 1600, 1200);   // a wooden table
+      const corners = [[430, 140], [1180, 190], [1130, 1110], [380, 1050]];               // the sheet, slightly turned
+      q.fillStyle = '#f4f1ea'; q.beginPath(); corners.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); q.closePath(); q.fill();
+      q.save(); q.translate(480, 300); q.rotate(Math.atan2(50, 750)); q.fillStyle = '#1d1d1d';
+      q.font = 'bold 52px Arial'; q.fillText('RECEIPT', 40, 40); q.font = '38px Arial'; q.fillText('Coffee beans 18.50', 40, 150); q.fillText('Paid in full', 40, 230);
+      q.restore();
+      const blob = await new Promise(ok => ph.toBlob(ok, 'image/jpeg', 0.9));
+      SC.items = []; SC.cur = -1;
+      await scanAdd([new File([blob], 'receipt-photo.jpg', { type: 'image/jpeg' })]);
+      const it = SC.items[0], err = it ? Math.max(...it.quad.map((p, k) => Math.hypot(p[0] - corners[k][0], p[1] - corners[k][1]))) : 999;
+      ok('scan finds the page corners in a photo', !!it && it.found && err < 30, `worst corner off by ${err.toFixed(1)}px`);
+      const flat = warpPage(it, 1000), ratio = flat.height / flat.width;
+      ok('scan straightens the page', Math.abs(ratio - 920 / 752) < 0.06, `${flat.width}x${flat.height}`);
+      const cl = applyLook(warpPage(it, 600), 'clean'), cd = cl.getContext('2d').getImageData(cl.width / 2, cl.height - 40, 1, 1).data;
+      ok('clean look makes the paper white', cd[0] > 235 && cd[1] > 235 && cd[2] > 235, Array.from(cd.slice(0, 3)).join(','));
+      $('#scOcr').checked = true;
+      S.dirty = false; await closeDoc();
+      await new Promise(r => setTimeout(r, 50));
+      await $('#scMake').onclick();
+      const st = await (await S.sources[0].pdf.getPage(1)).getTextContent(), stxt = st.items.map(t => t.str).join(' ');
+      ok('scanned photo becomes a searchable PDF page', S.pages.length === 1 && /RECEIPT/.test(stxt) && /Coffee/.test(stxt), stxt.slice(0, 80));
     }
 
     // Show the saved result in the editor so a screenshot proves what the output looks like.

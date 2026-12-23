@@ -1,3 +1,4 @@
 *.applescript text eol=lf
 *.sh text eol=lf
 mac/*.html text eol=lf
+vendor/ocr/* -text

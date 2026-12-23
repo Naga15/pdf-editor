@@ -12,11 +12,11 @@ def inline(match):
 out, n = re.subn(r'<script src="(vendor/[^"]+)"></script>', inline, html)
 assert n == 2, f"expected 2 vendor scripts, found {n}"
 
-# pdf.js's worker goes in as text the page does not run; the editor starts it as a background worker.
+# pdf.js's worker and the OCR engine go in as text the page does not run; the editor starts them when needed.
 def worker(match):
     return inline(match).replace("<script>", match.group(0).split("data-src")[0].rstrip() + ">", 1)
-out, n = re.subn(r'<script type="text/plain" id="pdfWorkerSrc" data-src="(vendor/[^"]+)"></script>', worker, out)
-assert n == 1, "pdf.js worker tag not found"
+out, n = re.subn(r'<script type="text/plain" id="[A-Za-z]+" data-src="(vendor/[^"]+)"></script>', worker, out)
+assert n == 5, f"expected 5 text-only vendor tags (pdf.js worker + 4 OCR files), found {n}"
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 target = dist / "PDF-Editor.html"

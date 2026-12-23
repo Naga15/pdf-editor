@@ -1,6 +1,6 @@
 # Third-party code in PDF Editor
 
-PDF Editor bundles the following libraries unchanged, in this folder and inside the built files
+PDF Editor bundles the following libraries, in this folder and inside the built files
 (`dist/PDF-Editor.html`, `PDF-Editor.exe`, the Mac app and the Linux packages).
 
 ## PDF.js 3.11.174
@@ -37,6 +37,22 @@ The full licence notice is at the top of each file. Source: https://github.com/m
 
 pdf-lib itself includes tslib (Copyright Microsoft Corporation, Apache License 2.0) and pako
 (MIT); their notices are kept inside `pdf-lib.min.js`.
+
+## Tesseract.js 5.1.1 and Tesseract OCR (text recognition)
+
+`ocr/tesseract.min.js`, `ocr/tesseract-worker.min.js`: Tesseract.js, Copyright Project Naptha and contributors.
+`ocr/tesseract-core-simd-lstm.wasm.js`: Tesseract.js-core 5.1.1, a WebAssembly build of Tesseract OCR
+(Copyright Google and the Tesseract contributors) and Leptonica (Copyright Dan Bloomberg and contributors).
+Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Leptonica is under a BSD-2-Clause-style licence: http://leptonica.org/about-the-license.html
+Sources: https://github.com/naptha/tesseract.js, https://github.com/naptha/tesseract.js-core, https://github.com/tesseract-ocr/tesseract
+
+`ocr/eng-data.js`: the English trained model (tessdata `eng.traineddata`, 4.0.0 best_int, gzip, stored as base64),
+Copyright Google, Apache License 2.0. Packaged by @tesseract.js-data/eng (MIT). Source: https://github.com/tesseract-ocr/tessdata
+
+The Tesseract.js worker bundles buffer (MIT, Feross Aboukhadijeh), ieee754 (BSD-3-Clause, Feross Aboukhadijeh),
+regenerator-runtime (MIT, Facebook) and zlib.js (MIT, imaya); their notices are kept inside the file.
+The only change made: the trailing source-map comment was removed from the two .min.js files.
 
 ## Lucide icons
 

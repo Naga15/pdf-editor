@@ -8,7 +8,8 @@ Edit text, highlight, comment, draw, add images, fill forms, sign, stamp, redact
 
 - **Nothing is uploaded.** The editor is one web page that runs inside a browser window on your computer. There is no server, no account and no sign-in.
 - **No tracking.** No analytics, no ads, no cookies, no telemetry. It never "phones home", not even to check for updates.
-- **Blocked by design, not just by promise.** The page carries a strict [Content-Security-Policy](https://developer.mozilla.org/docs/Web/HTTP/CSP) that tells the browser to refuse every connection to the internet. Even a bug could not send your files anywhere. You can check this yourself: turn off Wi-Fi and everything still works, or read the first lines of `index.html`.
+- **Blocked by design, not just by promise.** The page carries a strict [Content-Security-Policy](https://developer.mozilla.org/docs/Web/HTTP/CSP) that tells the browser to refuse every connection to the internet. Even a bug could not send your files anywhere. (It does allow the built-in text recognition engine to run as WebAssembly; that permission is about running code inside the page, not about connecting anywhere.) You can check this yourself: turn off Wi-Fi and everything still works, or read the first lines of `index.html`.
+- **Text recognition runs here too.** The OCR engine (Tesseract) and its English data are inside the app, which is why the download is about 10 MB. Photos and scans are read on your computer.
 - **Free, for everyone.** It costs nothing and has no paid version. The code is open under the [MIT licence](LICENSE), so anyone can read it, check it and build it themselves.
 - **Downloads are built in public.** Each file on the [Releases page](https://github.com/Naga15/pdf-editor/releases) is built by GitHub from the code in this repository, with a published build record (attestation) and SHA-256 checksums, so you can confirm it matches the source.
 
@@ -36,11 +37,11 @@ The apps open the editor in Chrome, Edge, Brave or Chromium if you have one, whi
 
 ## Run it from the source code
 
-Download this repository (green **Code** button > **Download ZIP**), unzip it, and double-click `index.html`. Keep the `vendor` folder next to it. To build the downloads yourself: `python build.py` makes `dist/PDF-Editor.html`; `windows/build-exe.ps1` makes the Windows program; `mac/install-mac.sh` and `linux/install-linux.sh` install from the folder.
+Download this repository (green **Code** button > **Download ZIP**), unzip it, and double-click `index.html`. Keep the `vendor` folder next to it. Everything works that way except text recognition, which needs the built file. To build the downloads yourself: `python build.py` makes `dist/PDF-Editor.html`; `windows/build-exe.ps1` makes the Windows program; `mac/install-mac.sh` and `linux/install-linux.sh` install from the folder.
 
 ## How to use it
 
-1. The start screen has **Open PDF**, **Combine several PDFs**, shortcuts straight to a task (edit text, sign, get signatures, merge, annotate, pictures to PDF) and your **Recent files**. You can also drag a PDF onto the window.
+1. The start screen has **Open PDF**, **Combine several PDFs**, shortcuts straight to a task (edit text, sign, get signatures, merge, annotate, scan to PDF) and your **Recent files**. You can also drag a PDF onto the window.
 2. The left panel shows every page, including what you have added to it. Click a thumbnail to jump to it, drag thumbnails to reorder pages, Ctrl+click or Shift+click to pick several, and right-click for page actions, including **Print this page**. **Organize** opens a big grid of the pages for reordering, rotating, duplicating, extracting and deleting, with each merged file shown in its own colour.
 3. Pick a tool from the second row. The bar underneath shows that tool's settings:
    - **Select**: click anything you added to move it, resize it from the corner, or right-click it to duplicate, copy, delete or change its stacking order. Drag across the page's own text to select it: Ctrl+C copies it, and right-clicking the selection can highlight, underline or strike it through. Ctrl+A selects all the text on the page.
@@ -80,7 +81,9 @@ Download this repository (green **Code** button > **Download ZIP**), unzip it, a
    - When someone opens the file in PDF Editor, a yellow bar shows whose turn it is and takes them through their fields: the date and their name fill in with one click. **Finish and save** asks them to agree to sign electronically, then saves a new copy with their part drawn into the page for good, ready to pass to the next person. **Write email** opens your email program addressed to the next signer; you attach the file.
    - When the last person signs, a **Signing summary** page is added at the end: who signed, when, and a fingerprint (SHA-256) of the exact copy each person received. **History** in the bar shows the same.
    - This records who said they signed and when. Nobody checks the signers' identities, so for contracts where proof of identity matters, use a service that verifies it.
-8. Click **Save**. Choose the file name, all pages, the current page or a range. You can also choose to flatten form fields or remove the document properties (title, author and hidden metadata). The edited copy is always a new file; your original is not changed. The dot next to the file name turns orange while there are unsaved changes. **Print** (Ctrl+P) prints exactly what Save would produce.
+8. **Scan to PDF** (start screen, or **All tools**) turns photos of documents into clean pages. For each photo it finds the edges of the paper (drag the corners to adjust, or use the whole photo), straightens it, and applies a look: **Original**, **Clean** (white paper, dark ink), **Grey** or **Black & white**. Pick the paper size, and leave **Recognize text** ticked so the PDF can be searched.
+9. **Recognize text (OCR)** (**All tools**) reads the words on scanned pages so you can search, select and copy them, here and in other PDF readers. The page looks the same: the text is added invisibly over each word. It runs on your computer, takes a few seconds a page, and reads English. Turn sideways pages upright first.
+10. Click **Save**. Choose the file name, all pages, the current page or a range. You can also choose to flatten form fields or remove the document properties (title, author and hidden metadata). The edited copy is always a new file; your original is not changed. The dot next to the file name turns orange while there are unsaved changes. **Print** (Ctrl+P) prints exactly what Save would produce.
 
 Shortcuts:
 
@@ -107,7 +110,7 @@ The moon / sun button at the top right switches between light and dark mode. Unt
 ## Good to know
 
 - **Edit text** covers the original words and types the replacement on top, so the font can look slightly different from the original.
-- Scanned PDFs are pictures of pages and have no editable text. Use **Whiteout**, then **Add text**. Find, and the snapping of highlights to lines, also need real text.
+- Scanned PDFs are pictures of pages. **Recognize text (OCR)** makes them searchable and copyable; the editor points this out when you open one. The words still cannot be edited in place: use **Whiteout**, then **Add text**.
 - **Whiteout** and **Edit text** cover the old words rather than deleting them, so the old words can still be found or copied from the saved file. To remove private information, use **Redact**.
 - **Closing with unsaved changes.** Close document or opening another PDF asks whether to save first. Closing the window shows the browser's own "Leave?" warning, whose wording a web page cannot change. If you choose Leave anyway, nothing is lost: while there are unsaved changes, a copy of your work is kept in this browser's storage on this computer, and the start screen offers to **Restore** it next time. That copy is deleted when you save, close the document or choose **Discard**. If you would rather not see the browser's warning at all, untick **⋯ → Warn before closing with unsaved changes**; your work is still kept for **Restore**.
 - **Recent files** stores only each file's name, page count and a pointer to it, in this browser's own storage on this computer. To reopen a file, the browser asks your permission. Files opened by double-clicking a PDF in Windows are not listed. **Clear list** empties it.
@@ -121,7 +124,7 @@ PDF Editor is free software, provided "as is", without warranty of any kind (see
 
 ## Credits
 
-Built on [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0 licence) and [pdf-lib](https://pdf-lib.js.org/) by Andrew Dillon (MIT licence). Copies of both are in the `vendor` folder, with their licences in [vendor/THIRD-PARTY-LICENSES.md](vendor/THIRD-PARTY-LICENSES.md). Some toolbar icons are drawn after [Lucide](https://lucide.dev/) (ISC licence).
+Built on [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0 licence) and [pdf-lib](https://pdf-lib.js.org/) by Andrew Dillon (MIT licence). Text recognition uses [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) (Google and contributors, Apache 2.0) through [Tesseract.js](https://github.com/naptha/tesseract.js) by Project Naptha (Apache 2.0), with Google's English trained data. Copies of all of them are in the `vendor` folder, with their licences in [vendor/THIRD-PARTY-LICENSES.md](vendor/THIRD-PARTY-LICENSES.md). Some toolbar icons are drawn after [Lucide](https://lucide.dev/) (ISC licence).
 
 ## Licence
 

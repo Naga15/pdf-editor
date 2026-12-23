@@ -1,5 +1,12 @@
 A free PDF editor that runs entirely on your own computer. Your files are never uploaded: the editor blocks every internet connection.
 
+**New in 1.1**
+
+- **Get signatures from other people.** Add signature, initials, date and other fields for each person, in order. The file carries the request, with no account or server. A signing summary page is added when everyone has signed.
+- **Scan to PDF.** Photos of documents are found, straightened and cleaned up, as clean pages.
+- **Recognize text (OCR).** Scanned pages become searchable and copyable. The OCR engine runs on your computer.
+- **Shrink & convert.** Shrink PDF, PDF to Word, PDF to Excel, PDF to text, and shrink or convert pictures.
+
 | System | File |
 |---|---|
 | Windows 10 / 11 | **PDF-Editor.exe**: run it and choose Yes to install (no admin rights needed), or No to just use it once |

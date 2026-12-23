@@ -24,8 +24,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Offline PDF editor. Your files never leave your computer.")]
 [assembly: AssemblyCompany("Naga15")]
 [assembly: AssemblyCopyright("MIT licence")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class Launcher
 {
@@ -195,7 +195,7 @@ static class Launcher
         Set(@"LocalPDFEditor\Capabilities\FileAssociations", ".pdf", ProgId);
         Set("RegisteredApplications", AppName, @"Software\LocalPDFEditor\Capabilities");
         Set(@"Microsoft\Windows\CurrentVersion\Uninstall\LocalPDFEditor",
-            "DisplayName", AppName, "DisplayIcon", exe + ",0", "DisplayVersion", "1.0.0", "Publisher", "Naga15",
+            "DisplayName", AppName, "DisplayIcon", exe + ",0", "DisplayVersion", "1.1.0", "Publisher", "Naga15",
             "InstallLocation", InstallDir, "URLInfoAbout", RepoUrl, "NoModify", "1", "NoRepair", "1",
             "UninstallString", "\"" + exe + "\" --uninstall", "QuietUninstallString", "\"" + exe + "\" --uninstall --quiet");
 

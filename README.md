@@ -83,7 +83,13 @@ Download this repository (green **Code** button > **Download ZIP**), unzip it, a
    - This records who said they signed and when. Nobody checks the signers' identities, so for contracts where proof of identity matters, use a service that verifies it.
 8. **Scan to PDF** (start screen, or **All tools**) turns photos of documents into clean pages. For each photo it finds the edges of the paper (drag the corners to adjust, or use the whole photo), straightens it, and applies a look: **Original**, **Clean** (white paper, dark ink), **Grey** or **Black & white**. Pick the paper size, and leave **Recognize text** ticked so the PDF can be searched.
 9. **Recognize text (OCR)** (**All tools**) reads the words on scanned pages so you can search, select and copy them, here and in other PDF readers. The page looks the same: the text is added invisibly over each word. It runs on your computer, takes a few seconds a page, and reads English. Turn sideways pages upright first.
-10. Click **Save**. Choose the file name, all pages, the current page or a range. You can also choose to flatten form fields or remove the document properties (title, author and hidden metadata). The edited copy is always a new file; your original is not changed. The dot next to the file name turns orange while there are unsaved changes. **Print** (Ctrl+P) prints exactly what Save would produce.
+10. **Shrink & convert** (**All tools**):
+    - **Shrink PDF** makes a smaller copy by recompressing the pictures inside it (Good quality, Small or Smallest). Text and drawings stay sharp and selectable. It tells you the size before and after.
+    - **PDF to Word** saves the text as an editable .docx, with headings, joined-up paragraphs and tables as Word tables. The page layout, pictures and fonts are not kept.
+    - **PDF to Excel** puts text in rows and columns, one sheet per page, with numbers stored as numbers. **PDF to text** saves just the words.
+    - **Shrink or convert pictures** resizes and recompresses JPG, PNG and WebP files, no PDF needed. The copies leave out the location and camera details stored in photos.
+    - For a scan, use **Recognize text** first so there is text to convert.
+11. Click **Save**. Choose the file name, all pages, the current page or a range. You can also choose to flatten form fields or remove the document properties (title, author and hidden metadata). The edited copy is always a new file; your original is not changed. The dot next to the file name turns orange while there are unsaved changes. **Print** (Ctrl+P) prints exactly what Save would produce.
 
 Shortcuts:
 

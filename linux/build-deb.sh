@@ -3,7 +3,7 @@
 # Run on Linux after `python3 build.py`:   bash linux/build-deb.sh [version]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/.."
-VER="${1:-1.2.0}"
+VER="${1:-1.2.1}"
 STAGE="$(mktemp -d)/pdf-editor_${VER}_all"
 SHARE="$STAGE/usr/share"
 mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$SHARE/pdf-editor" "$SHARE/applications" "$SHARE/icons/hicolor/256x256/apps" "$SHARE/doc/pdf-editor"

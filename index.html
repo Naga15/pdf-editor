@@ -116,6 +116,7 @@
   @media (max-width: 1419px) { #tools .lbl2 { display: none; } #tools .btn:has(.lbl2) { padding: 0; width: 36px; justify-content: center; } }
   @media (max-width: 1220px) { #tools .lbl { display: none; } #tools .btn:not(.chip-check) { padding: 0; width: 36px; justify-content: center; } }
   @media (max-width: 1100px) { #bFit .lbl, #fstate { display: none; } }
+  @media (max-width: 1299px) { #bFind .lbl, #bPrint .lbl { display: none; } #bFind, #bPrint { padding: 0; width: 36px; justify-content: center; } }
 
   /* ---- workspace: thumbnails + pages ---- */
   #work { flex: 1; display: flex; min-height: 0; position: relative; }
@@ -594,12 +595,12 @@
         <input id="pgNum" type="number" min="1" value="1" aria-label="Page number"><span id="pgTot">/ 0</span>
         <button id="bNext" title="Next page (Page Down)" aria-label="Next page"><svg viewBox="0 0 24 24"><use href="#i-down"/></svg></button>
       </div>
-      <button id="bFind" class="btn icon" title="Search, comments and bookmarks (Ctrl+F)" aria-label="Search"><svg viewBox="0 0 24 24"><use href="#i-search"/></svg></button>
+      <button id="bFind" class="btn" title="Search, comments and bookmarks (Ctrl+F)" aria-label="Find"><svg viewBox="0 0 24 24"><use href="#i-search"/></svg><span class="lbl">Find</span></button>
     </div>
     <div class="spacer"></div>
     <div class="file" id="fileBox" hidden><span class="dot" id="fdot"></span><span id="fname"></span><span id="fstate"></span></div>
     <div class="sep"></div>
-    <button id="bPrint" class="btn icon" disabled title="Print (Ctrl+P)" aria-label="Print"><svg viewBox="0 0 24 24"><use href="#i-print"/></svg></button>
+    <button id="bPrint" class="btn" disabled title="Print (Ctrl+P)" aria-label="Print"><svg viewBox="0 0 24 24"><use href="#i-print"/></svg><span class="lbl">Print</span></button>
     <button id="bMore" class="btn icon" title="More: pages, watermark, export, close" aria-label="More"><svg viewBox="0 0 24 24"><use href="#i-more"/></svg></button>
     <button class="btn icon themeBtn" title="Dark mode" aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg></button>
   </div>

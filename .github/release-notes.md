@@ -1,5 +1,7 @@
 A free PDF editor that runs entirely on your own computer. Your files are never uploaded: the editor blocks every internet connection.
 
+**New in 1.2.1**: the **Find** and **Print** buttons show their names, like the other buttons (on narrow windows they shrink back to icons).
+
 **New in 1.2**
 
 - **Tabs.** Open several PDFs in one window, each in its own tab, as in a browser. Each tab keeps its own edits and undo history, and closing a tab with unsaved changes asks first. Combine several PDFs into one document with **Combine several PDFs** or **Add PDF**.

@@ -2,6 +2,11 @@
 
 **A free PDF editor that runs entirely on your own computer. Your files are never uploaded, stored or seen by anyone.**
 
+**Try it in your browser, nothing to install:** [PDF Editor](https://naga15.github.io/local-apps/pdf/). It loads once and then works offline; files still stay on your computer.  
+It is also part of **[Local Apps](https://naga15.github.io/local-apps/)**, seven free offline apps in one download.
+
+![PDF Editor with an invoice open](screenshots/pdf.png)
+
 Edit text, highlight, comment, draw, add images, fill forms, sign, stamp, redact, add watermarks and page numbers, crop, merge, split, reorder and rotate pages, and save pages as pictures. It works offline, on Windows, Mac and Linux.
 
 ## Your files stay on your computer

@@ -1,5 +1,7 @@
 A free PDF editor that runs entirely on your own computer. Your files are never uploaded: the editor blocks every internet connection.
 
+**New in 1.3**: **passwords**. Open PDFs that have a password (RC4 and AES, 40 to 256 bit), and files that only restrict printing or copying. Save with **Protect with a password** (AES-256), or save without it to remove a password. A password-protected PDF is never copied into the browser storage used by Restore.
+
 **New in 1.2.2**: **About PDF Editor and updates** (in the **⋯** menu) shows the version and a **Check for updates** link that opens this page. The editor still never connects to anything by itself.
 
 **Mac without the warning**: paste `curl -fsSL https://naga15.github.io/local-apps/install-mac.sh | bash` into Terminal to install all seven Local Apps, checked against their SHA-256 checksums. Or use the app in your browser at https://naga15.github.io/local-apps/pdf/.

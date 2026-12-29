@@ -70,6 +70,7 @@ Download this repository (green **Code** button > **Download ZIP**), unzip it, a
    - **Bookmarks** shows the PDF's outline.
 6. More tools are in **All tools** and the **⋯** menu:
    - **Redact** removes content for good. Drag over what must go. When you save, each page with a redaction is saved as a picture of the page with those areas blacked out. Nothing under the black boxes survives, but text on those pages can no longer be selected or searched.
+   - **Passwords**: to protect a PDF, turn on **Protect with a password** when you save (or use **All tools → Password protect**). To remove a password, open the PDF with it, then save with that switch turned off.
    - **Watermark** puts text across one page or every page, diagonal or flat, at the colour and opacity you choose.
    - **Header, footer & page numbers** adds numbers or your own text to every page. Your text can include {page}, {pages}, {date} and {file}.
    - **Crop pages** trims margins. The shaded part is cut off when you save.
@@ -127,7 +128,7 @@ The moon / sun button at the top right switches between light and dark mode. Unt
 - **Closing with unsaved changes.** Closing a tab with unsaved changes asks whether to save first. Closing the window shows the browser's own "Leave?" warning, whose wording a web page cannot change. If you choose Leave anyway, nothing is lost: while there are unsaved changes, a copy of your work is kept in this browser's storage on this computer, and the start screen offers to **Restore** it next time. Each tab is kept separately. That copy is deleted when you save, close the tab or choose **Discard**. If you would rather not see the browser's warning at all, untick **⋯ → Warn before closing with unsaved changes**; your work is still kept for **Restore**.
 - **Recent files** stores only each file's name, page count and a pointer to it, in this browser's own storage on this computer. To reopen a file, the browser asks your permission. Files opened by double-clicking a PDF in Windows are not listed. **Clear list** empties it.
 - Typed text supports English and Western European characters only.
-- Password-protected PDFs cannot be edited, and this editor cannot add a password.
+- **Passwords.** PDFs with a password open after you type it. Files that only restrict printing or copying, with no password to open them, open normally. The password and the unlocked file stay in memory: while a password-protected PDF is open, no copy of it goes into the browser storage used by **Restore**. Saving with a password uses AES-256 encryption, the current PDF standard (tested with the PDF readers in Chrome, Edge and Firefox, and with qpdf). There is no way to recover a lost password, here or anywhere else.
 - If you reorder, delete or merge pages in a PDF with fillable fields, the fields are saved as plain text and are no longer fillable.
 
 ## Disclaimer

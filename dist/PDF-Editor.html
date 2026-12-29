@@ -557,6 +557,7 @@
   <g id="i-calendar" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g>
   <g id="i-x2pdf" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="11" height="9" rx="1.5"/><path d="m4.5 13 2.5-2.5 2 2 1.5-1.5 1.5 1.5"/><path d="M15 9h3l3 3v8a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3"/></g>
   <g id="i-pdf2x" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h6l3 3v6"/><path d="M5 3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h4"/><rect x="11" y="12" width="10" height="9" rx="1.5"/><path d="m12.8 19 2.2-2.2 1.8 1.8 1.4-1.4 1.6 1.6"/></g>
+  <g id="i-lock" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>
   <g id="i-help" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></g>
   <g id="i-chat" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></g>
 </defs></svg>
@@ -942,6 +943,15 @@
   </div>
   <div class="dlg-f"><span class="spacer"></span><button type="button" class="btn ghost" data-close>Cancel</button><button id="pxGo" type="button" class="btn primary" disabled><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Shrink and save</button></div>
 </dialog>
+<dialog id="pwDlg" class="dlg" style="width: 460px">
+  <div class="dlg-h"><h2>This PDF needs a password</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b">
+    <p id="pwMsg" style="margin: 0; line-height: 1.5"></p>
+    <input id="pwIn" class="inp" type="password" autocomplete="off" spellcheck="false" aria-label="Password">
+    <p id="pwBad" class="warnnote" hidden>That password did not open it. Check Caps Lock and try again.</p>
+  </div>
+  <div class="dlg-f"><span class="note">The password is used only on this computer</span><button type="button" class="btn ghost" data-close>Cancel</button><button id="pwGo" type="button" class="btn primary">Open</button></div>
+</dialog>
 <dialog id="keysDlg" class="dlg" style="width: 620px">
   <div class="dlg-h"><h2>Keyboard shortcuts</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
   <div class="dlg-b"><div class="keys">
@@ -988,6 +998,9 @@
     </div></div>
     <label class="opt" id="svFlatRow"><input id="svFlat" class="switch" type="checkbox"><div><b>Flatten form fields</b><small>Bakes the answers typed into form fields into the page, so they can no longer be changed. Highlights, drawings and signatures are always saved into the page.</small></div></label>
     <label class="opt"><input id="svScrub" class="switch" type="checkbox"><div><b>Remove document properties</b><small>Clears the title, author, keywords and the hidden XML metadata stored in the file.</small></div></label>
+    <label class="opt"><input id="svPw" class="switch" type="checkbox"><div><b>Protect with a password</b><small>The file can only be opened with the password (AES-256 encryption). Keep it safe: if it is lost, nobody can open the file, including you.</small></div></label>
+    <div id="svPwRow" class="grid2" hidden><div><label class="lab" for="svPw1">Password</label><input id="svPw1" class="inp" type="password" autocomplete="new-password" spellcheck="false"></div><div><label class="lab" for="svPw2">Type it again</label><input id="svPw2" class="inp" type="password" autocomplete="new-password" spellcheck="false"></div></div>
+    <p id="svPwBad" class="warnnote" hidden></p>
     <p id="svSfNote" class="warnnote" hidden>Signing fields are left out of this copy. To send the document for signing, use <b>Send for signing</b> in the Signing fields tool.</p>
     <p id="svRedactNote" class="warnnote" hidden>Pages with redactions are saved as pictures of the page, so the removed content is gone for good. Text on those pages can no longer be selected or searched.</p>
   </div>
@@ -1466,7 +1479,7 @@ const openPdf = data => pdfjsLib.getDocument(PDFW ? { data, worker: PDFW, isEval
   } else pdfjsLib.GlobalWorkerOptions.workerSrc = inl.dataset.src;
 })();
 
-const VERSION = '1.2.2';
+const VERSION = '1.3.0';
 const $ = s => document.querySelector(s);
 const CSSFONT = {
   Helvetica: 'Arial, Helvetica, sans-serif',
@@ -1555,6 +1568,291 @@ function status(msg, warn) {
 function hexRgb(hex) { const n = parseInt(hex.slice(1), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }
 const toHex = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
 
+/* ---------- PDF passwords (the standard security handler of ISO 32000) ---------- */
+// Opens files protected with RC4 (40 and 128 bit), AES-128 and AES-256, and saves with AES-256 (revision 6),
+// the current standard. AES and SHA-2 come from the browser's WebCrypto; MD5 and RC4 (needed only to read
+// older files) are below. pdf-lib reads the file; its parser is hooked so encrypted object streams are
+// decrypted before it unpacks them.
+const PdfCrypt = (() => {
+  const { PDFName, PDFDict, PDFArray, PDFRawStream, PDFString, PDFHexString, PDFObjectStreamParser, PDFParser } = PDFLib;
+  const PAD = Uint8Array.from([0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
+    0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A]);
+  const NONE = new Uint8Array(0), ZERO16 = new Uint8Array(16);
+  const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+  const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const le32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, v, true); return b; };
+  const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const pwError = (msg, wrong) => Object.assign(new Error(msg), { name: 'PasswordException', wrong });
+
+  const MK = Int32Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32));
+  const MR = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  function md5(msg) {
+    const n = msg.length, total = (((n + 8) >>> 6) + 1) * 64, buf = new Uint8Array(total), dv = new DataView(buf.buffer);
+    buf.set(msg); buf[n] = 0x80; dv.setUint32(total - 8, (n * 8) >>> 0, true); dv.setUint32(total - 4, Math.floor(n / 0x20000000), true);
+    let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+    for (let off = 0; off < total; off += 64) {
+      let A = a0, B = b0, C = c0, D = d0;
+      for (let i = 0; i < 64; i++) {
+        let F, g;
+        if (i < 16) { F = (B & C) | (~B & D); g = i; }
+        else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) & 15; }
+        else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) & 15; }
+        else { F = C ^ (B | ~D); g = (7 * i) & 15; }
+        const s = MR[(i >> 4) * 4 + (i & 3)];
+        F = (F + A + MK[i] + dv.getInt32(off + g * 4, true)) | 0;
+        A = D; D = C; C = B; B = (B + ((F << s) | (F >>> (32 - s)))) | 0;
+      }
+      a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+    }
+    const out = new Uint8Array(16), ov = new DataView(out.buffer);
+    [a0, b0, c0, d0].forEach((v, i) => ov.setInt32(i * 4, v, true));
+    return out;
+  }
+  function rc4(key, data) {
+    const s = Uint8Array.from({ length: 256 }, (_, i) => i);
+    for (let i = 0, j = 0; i < 256; i++) { j = (j + s[i] + key[i % key.length]) & 255; const t = s[i]; s[i] = s[j]; s[j] = t; }
+    const out = new Uint8Array(data.length);
+    for (let k = 0, i = 0, j = 0; k < data.length; k++) {
+      i = (i + 1) & 255; j = (j + s[i]) & 255; const t = s[i]; s[i] = s[j]; s[j] = t;
+      out[k] = data[k] ^ s[(s[i] + s[j]) & 255];
+    }
+    return out;
+  }
+  const aesKey = raw => crypto.subtle.importKey('raw', raw, 'AES-CBC', false, ['encrypt', 'decrypt']);
+  const cbcEncrypt = async (key, iv, data) => new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, await aesKey(key), data));
+  const cbcDecrypt = async (key, iv, data) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, await aesKey(key), data));
+  // WebCrypto always pads. Without padding (data a whole number of blocks): encrypting drops the extra block;
+  // decrypting first adds a block that decrypts to a full padding block.
+  const cbcEncryptRaw = async (key, iv, data) => (await cbcEncrypt(key, iv, data)).subarray(0, data.length);
+  async function cbcDecryptRaw(key, iv, data) {
+    const extra = (await cbcEncrypt(key, data.subarray(data.length - 16), new Uint8Array(16).fill(16))).subarray(0, 16);
+    return cbcDecrypt(key, iv, cat(data, extra));
+  }
+  const sha = async (alg, data) => new Uint8Array(await crypto.subtle.digest(alg, data));
+
+  // Revision 5 and 6 password hash (ISO 32000-2, algorithm 2.B).
+  async function hash6(pw, salt, udata, rev) {
+    let K = await sha('SHA-256', cat(pw, salt, udata));
+    if (rev < 6) return K;
+    for (let round = 1; ; round++) {
+      const one = cat(pw, K, udata), K1 = new Uint8Array(one.length * 64);
+      for (let j = 0; j < 64; j++) K1.set(one, j * one.length);
+      const E = await cbcEncryptRaw(K.subarray(0, 16), K.subarray(16, 32), K1);
+      let m = 0; for (let j = 0; j < 16; j++) m += E[j];
+      K = await sha(['SHA-256', 'SHA-384', 'SHA-512'][m % 3], E);
+      if (round >= 64 && E[E.length - 1] <= round - 32) break;
+    }
+    return K.subarray(0, 32);
+  }
+  const pwUtf8 = pw => new TextEncoder().encode(pw.normalize('NFKC')).subarray(0, 127);
+  const pwLatin = pw => { const b = Uint8Array.from(Array.from(pw).map(c => c.codePointAt(0)).filter(c => c < 256)).subarray(0, 32); return cat(b, PAD).subarray(0, 32); };
+
+  function readEncrypt(ctx) {
+    const ref = ctx.trailerInfo.Encrypt, d = ref && ctx.lookup(ref);
+    if (!(d instanceof PDFDict)) return null;
+    const get = k => d.lookup(PDFName.of(k)), num = (k, def) => { const v = get(k); return v && v.asNumber ? v.asNumber() : def; };
+    const bytes = k => { const v = get(k); return v && v.asBytes ? v.asBytes() : NONE; };
+    if (get('Filter') !== PDFName.of('Standard')) throw new Error('this PDF uses a kind of protection the editor cannot open (only password protection is supported)');
+    const V = num('V', 0), R = num('R', 2), em = get('EncryptMetadata');
+    const ids = ctx.lookup(ctx.trailerInfo.ID), id0 = ids instanceof PDFArray && ids.size() ? ctx.lookup(ids.get(0)) : null;
+    const E = { ref, V, R, O: bytes('O'), U: bytes('U'), OE: bytes('OE'), UE: bytes('UE'), P: num('P', -4) | 0,
+      encMeta: !(em && em.asBoolean && em.asBoolean() === false), id0: id0 && id0.asBytes ? id0.asBytes() : NONE, len: V === 1 ? 5 : num('Length', 40) / 8 };
+    const method = k => {
+      if (V < 4) return 'rc4';
+      const name = get(k);
+      if (!name || name === PDFName.of('Identity')) return 'none';
+      const cf = get('CF'), f = cf instanceof PDFDict ? cf.lookup(name) : null, cfm = f instanceof PDFDict ? f.lookup(PDFName.of('CFM')) : null;
+      if (cfm === PDFName.of('V2')) return 'rc4';
+      if (cfm === PDFName.of('AESV2') || cfm === PDFName.of('AESV3')) return 'aes';
+      if (!cfm || cfm === PDFName.of('None')) return 'none';
+      throw new Error('this PDF uses an unknown kind of encryption');
+    };
+    E.stm = method('StmF'); E.str = method('StrF');
+    if (V === 4) E.len = 16;
+    if (V === 5) E.len = 32;
+    if (!(E.len >= 5 && E.len <= 32)) E.len = 5;
+    return E;
+  }
+
+  // Finds the file key from a password; null when the password is wrong.
+  async function fileKey(E, password) {
+    if (E.R >= 5) {
+      const pw = pwUtf8(password), U = E.U.subarray(0, 48), O = E.O.subarray(0, 48);
+      if (eq(await hash6(pw, U.subarray(32, 40), NONE, E.R), U.subarray(0, 32)))
+        return cbcDecryptRaw(await hash6(pw, U.subarray(40, 48), NONE, E.R), ZERO16, E.UE.subarray(0, 32));
+      if (eq(await hash6(pw, O.subarray(32, 40), U, E.R), O.subarray(0, 32)))
+        return cbcDecryptRaw(await hash6(pw, O.subarray(40, 48), U, E.R), ZERO16, E.OE.subarray(0, 32));
+      return null;
+    }
+    const n = E.R === 2 ? 5 : E.len;
+    const keyFor = padded => {
+      let h = md5(cat(padded, E.O.subarray(0, 32), le32(E.P), E.id0, E.R >= 4 && !E.encMeta ? Uint8Array.of(255, 255, 255, 255) : NONE));
+      if (E.R >= 3) for (let i = 0; i < 50; i++) h = md5(h.subarray(0, n));
+      return h.subarray(0, n);
+    };
+    const userOk = key => {
+      if (E.R === 2) return eq(rc4(key, PAD), E.U.subarray(0, 32));
+      let x = rc4(key, md5(cat(PAD, E.id0)));
+      for (let i = 1; i <= 19; i++) x = rc4(key.map(b => b ^ i), x);
+      return eq(x, E.U.subarray(0, 16));
+    };
+    const padded = pwLatin(password);
+    let key = keyFor(padded);
+    if (userOk(key)) return key;
+    // Not the user password: try it as the owner password, which unlocks the user password.
+    let h = md5(padded);
+    if (E.R >= 3) for (let i = 0; i < 50; i++) h = md5(h);
+    const ok = h.subarray(0, n);
+    let user = E.O.subarray(0, 32);
+    if (E.R === 2) user = rc4(ok, user); else for (let i = 19; i >= 0; i--) user = rc4(ok.map(b => b ^ i), user);
+    key = keyFor(user);
+    return userOk(key) ? key : null;
+  }
+
+  function objKey(E, num, gen, aes) {
+    if (E.V === 5) return E.key;
+    const k = md5(cat(E.key, Uint8Array.of(num & 255, (num >> 8) & 255, (num >> 16) & 255, gen & 255, (gen >> 8) & 255), aes ? Uint8Array.of(0x73, 0x41, 0x6C, 0x54) : NONE));
+    return k.subarray(0, Math.min(E.key.length + 5, 16));
+  }
+  async function decrypt(E, method, num, gen, data) {
+    if (method === 'none' || !data.length) return data;
+    if (method === 'rc4') return rc4(objKey(E, num, gen, false), data);
+    if (data.length <= 16) return NONE;
+    try { return await cbcDecrypt(objKey(E, num, gen, true), data.subarray(0, 16), data.subarray(16, 16 + ((data.length - 16) & ~15))); }
+    catch (e) { return data; }   // damaged padding: keep the bytes as they are
+  }
+
+  // Applies `fn` to every string inside a dictionary or array (not following references).
+  async function eachString(o, fn) {
+    const fix = async v => {
+      if (v instanceof PDFString || v instanceof PDFHexString) return PDFHexString.of(hex(await fn(v.asBytes())));
+      await eachString(v, fn); return null;
+    };
+    if (o instanceof PDFDict) {
+      const sig = o.has(PDFName.of('ByteRange'));   // a signature's /Contents is never encrypted
+      for (const [k, v] of o.entries()) { if (sig && k === PDFName.of('Contents')) continue; const n = await fix(v); if (n) o.set(k, n); }
+    }
+    else if (o instanceof PDFArray) for (let i = 0; i < o.size(); i++) { const n = await fix(o.get(i)); if (n) o.set(i, n); }
+  }
+
+  // The parser hooks. `mode` is null except while open() loads a file.
+  let mode = null, queue = Promise.resolve();
+  const forStream = PDFObjectStreamParser.forStream, header = PDFParser.prototype.parseIndirectObjectHeader;
+  PDFObjectStreamParser.forStream = function (stream, tick) {
+    if (!mode) return forStream.call(this, stream, tick);
+    if (mode === 'skip') return { parseIntoContext: async () => {} };
+    const m = mode, ref = m.last;
+    return { parseIntoContext: async () => forStream.call(PDFObjectStreamParser,
+      PDFRawStream.of(stream.dict, await decrypt(m.E, m.E.stm, ref.objectNumber, ref.generationNumber, stream.contents)), tick).parseIntoContext() };
+  };
+  PDFParser.prototype.parseIndirectObjectHeader = function () {
+    const ref = header.call(this);
+    if (mode && mode !== 'skip') { mode.last = ref; mode.top.add(ref.objectNumber + ' ' + ref.generationNumber); }
+    return ref;
+  };
+  const exclusive = f => { const p = queue.then(f, f); queue = p.catch(() => {}); return p; };
+  const loadWith = async (bytes, m) => { mode = m; try { return await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false }); } finally { mode = null; } };
+
+  // Quick test, without parsing: does the file mention /Encrypt at all?
+  function mentionsEncrypt(b) {
+    const k = [47, 69, 110, 99, 114, 121, 112, 116];
+    outer: for (let i = b.indexOf(47); i >= 0 && i <= b.length - 8; i = b.indexOf(47, i + 1)) {
+      for (let j = 1; j < 8; j++) if (b[i + j] !== k[j]) continue outer;
+      return true;
+    }
+    return false;
+  }
+
+  // Returns null for a file without encryption. Otherwise { bytes (decrypted), needsPassword }.
+  // Throws a PasswordException when `password` does not open it.
+  async function open(bytes, password = '') {
+    if (!mentionsEncrypt(bytes)) return null;
+    return exclusive(async () => {
+      const first = await loadWith(bytes, 'skip'), E = readEncrypt(first.context);
+      if (!E) return null;
+      const blank = await fileKey(E, '');
+      E.key = blank || (password ? await fileKey(E, password) : null);
+      if (!E.key) throw pwError('needs a password to open', !!password);
+      const m = { E, last: null, top: new Set() }, doc = await loadWith(bytes, m), ctx = doc.context;
+      const encTag = E.ref.objectNumber + ' ' + E.ref.generationNumber;
+      for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
+        const tag = ref.objectNumber + ' ' + ref.generationNumber;
+        if (tag === encTag || !m.top.has(tag)) continue;   // the encryption settings, and objects from (already decrypted) object streams
+        const str = b => decrypt(E, E.str, ref.objectNumber, ref.generationNumber, b);
+        if (obj instanceof PDFRawStream) {
+          const type = obj.dict.lookup(PDFName.of('Type')), filter = obj.dict.lookup(PDFName.of('Filter'));
+          const crypt = filter === PDFName.of('Crypt') || (filter instanceof PDFArray && filter.asArray().includes(PDFName.of('Crypt')));
+          await eachString(obj.dict, str);
+          if (type === PDFName.of('XRef') || crypt || (type === PDFName.of('Metadata') && !E.encMeta)) continue;
+          ctx.assign(ref, PDFRawStream.of(obj.dict, await decrypt(E, E.stm, ref.objectNumber, ref.generationNumber, obj.contents)));
+        } else await eachString(obj, str);
+      }
+      delete ctx.trailerInfo.Encrypt; ctx.delete(E.ref);
+      return { bytes: await doc.save({ updateFieldAppearances: false }), needsPassword: !blank };
+    });
+  }
+
+  // A copy of the PDF that needs `password` to open (AES-256, revision 6). Every permission is allowed:
+  // the password protects opening the file.
+  async function protect(bytes, password) {
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false }), ctx = doc.context;
+    const key = rnd(32), pw = pwUtf8(password), P = -4;
+    const uvs = rnd(8), uks = rnd(8), U = cat(await hash6(pw, uvs, NONE, 6), uvs, uks);
+    const UE = await cbcEncryptRaw(await hash6(pw, uks, NONE, 6), ZERO16, key);
+    const ovs = rnd(8), oks = rnd(8), O = cat(await hash6(pw, ovs, U, 6), ovs, oks);
+    const OE = await cbcEncryptRaw(await hash6(pw, oks, U, 6), ZERO16, key);
+    const Perms = await cbcEncryptRaw(key, ZERO16, cat(le32(P), Uint8Array.of(255, 255, 255, 255, 0x54, 0x61, 0x64, 0x62), rnd(4)));
+    const enc = async b => { const iv = rnd(16); return cat(iv, await cbcEncrypt(key, iv, b)); };
+    for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
+      if (obj instanceof PDFLib.PDFStream) {
+        await eachString(obj.dict, enc);
+        if (obj.dict.lookup(PDFName.of('Type')) !== PDFName.of('XRef'))
+          ctx.assign(ref, PDFRawStream.of(obj.dict, await enc(obj instanceof PDFRawStream ? obj.contents : obj.getContents())));
+      } else await eachString(obj, enc);
+    }
+    const H = b => PDFHexString.of(hex(b));
+    ctx.trailerInfo.Encrypt = ctx.register(ctx.obj({ Filter: 'Standard', V: 5, R: 6, Length: 256, P,
+      CF: ctx.obj({ StdCF: ctx.obj({ AuthEvent: 'DocOpen', CFM: 'AESV3', Length: 32 }) }), StmF: 'StdCF', StrF: 'StdCF',
+      O: H(O), U: H(U), OE: H(OE), UE: H(UE), Perms: H(Perms) }));
+    if (!ctx.trailerInfo.ID) { const id = H(rnd(16)); ctx.trailerInfo.ID = ctx.obj([id, id]); }
+    return doc.save({ useObjectStreams: false, updateFieldAppearances: false, addDefaultPage: false });
+  }
+  return { open, protect, md5 };
+})();
+
+// Asks for the password of a protected PDF. Resolves with the text, or null when the person cancels.
+function askPassword(name, wrong) {
+  const d = $('#pwDlg');
+  $('#pwMsg').textContent = `"${name}" is protected with a password. Type it to open the file.`;
+  $('#pwBad').hidden = !wrong; $('#pwIn').value = '';
+  return new Promise(res => {
+    let done = false;
+    const finish = v => { if (done) return; done = true; $('#pwGo').onclick = null; $('#pwIn').onkeydown = null; d.removeEventListener('close', onClose); if (d.open) d.close(); res(v); };
+    const onClose = () => { if (!d.open) finish(null); };   // a late close event from the previous prompt is ignored
+    $('#pwGo').onclick = () => finish($('#pwIn').value);
+    $('#pwIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); finish($('#pwIn').value); } };
+    d.addEventListener('close', onClose);
+    d.showModal(); $('#pwIn').focus();
+  });
+}
+// For a protected file: the decrypted bytes and its password ('' when it opens without one), or null if it is not protected.
+async function unlockPdf(bytes, name) {
+  let password = '', wrong = false;
+  for (;;) {
+    try {
+      const r = await PdfCrypt.open(bytes, password);
+      return r && { bytes: r.bytes, password: r.needsPassword ? password : '' };
+    } catch (e) {
+      if (e.name !== 'PasswordException') { console.warn('Could not remove the protection:', e); return null; }
+      if (NO_RECOVERY && unlockPdf.answer !== undefined) { password = unlockPdf.answer; unlockPdf.answer = undefined; continue; }
+      password = await askPassword(name, wrong || e.wrong);
+      if (password === null) throw e;
+      wrong = true;
+    }
+  }
+}
+
 /* ---------- opening ---------- */
 
 async function openFiles(files, append, handles) {
@@ -1571,14 +1869,16 @@ async function openFiles(files, append, handles) {
     catch (e) {
       console.error(e);
       status(e && e.name === 'PasswordException'
-        ? `"${f.name}" needs a password to open, which this editor does not support.`
+        ? `"${f.name}" was not opened: it needs its password.`
         : `Could not open "${f.name}": ${e.message || e}`, true);
     }
   }
   if (!S.fileName && S.sources[0]) S.fileName = S.sources[0].name;
   await renderAll();
   const enc = S.sources.find(s => s.encrypted);
-  if (enc) status(`"${enc.name}" is protected. To edit it, first print it to PDF (Ctrl+P → Save as PDF) and open that copy.`, true);
+  const locked = S.sources.find(s => s.password);
+  if (enc) status(`"${enc.name}" is protected in a way this editor cannot open for editing. Print it to PDF (Ctrl+P → Save as PDF) and open that copy.`, true);
+  else if (locked) status(`"${locked.name}" is open. It has a password, and saved copies keep it unless you turn it off when saving.`);
   else if (S.pages.length) status(`${S.pages.length} page${S.pages.length > 1 ? 's' : ''} loaded. ` + HINTS[S.tool]);
   setupSigning();
   if (!append && S.pages.length && !enc) scanHint();
@@ -1591,9 +1891,11 @@ async function openFiles(files, append, handles) {
 function freeSources() { for (const src of S.sources) if (src.pdf) src.pdf.destroy().catch(() => {}); }
 
 async function addSource(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes = new Uint8Array(await file.arrayBuffer()), password = '', unlocked = false;
+  const u = await unlockPdf(bytes, file.name);
+  if (u) { bytes = u.bytes; password = u.password; unlocked = true; }
   const pdf = await openPdf(bytes.slice()).promise;
-  const src = { name: file.name, bytes, pdf, fields: {}, values: {}, dirty: new Set(), hasFields: false, encrypted: false };
+  const src = { name: file.name, bytes, pdf, fields: {}, values: {}, dirty: new Set(), hasFields: false, encrypted: false, password, unlocked };
   await readFields(src);
   const si = S.sources.push(src) - 1;
   for (let i = 0; i < pdf.numPages; i++) S.pages.push({ src: si, idx: i, rot: 0, annots: [] });
@@ -2739,7 +3041,8 @@ async function buildPdf(only, opts = {}) {
   }
   if (opts.post) await opts.post(out, ctx);
   if (opts.scrub) scrubInfo(out);
-  const bytes = await out.save();
+  let bytes = await out.save();
+  if (opts.password) bytes = await PdfCrypt.protect(bytes, opts.password);
   return { bytes, warnings };
 }
 
@@ -2881,8 +3184,12 @@ function openSave() {
   $('#svFlatRow').hidden = !S.sources.some(s => s.hasFields);
   $('#svRedactNote').hidden = !S.pages.some(isRedacted);
   $('#svSfNote').hidden = !S.pages.some(p => p.annots.some(a => a.type === 'sfield'));
+  const had = (S.sources.find(s => s.password) || {}).password || '';
+  $('#svPw').checked = !!had; $('#svPw1').value = $('#svPw2').value = had; showPwRow();
   $('#saveDlg').showModal(); $('#svName').select();
 }
+function showPwRow() { $('#svPwRow').hidden = !$('#svPw').checked; $('#svPwBad').hidden = true; }
+$('#svPw').addEventListener('change', () => { showPwRow(); if ($('#svPw').checked) $('#svPw1').focus(); });
 document.querySelectorAll('input[name=svPages]').forEach(r => r.addEventListener('change', () => {
   $('#svRange').hidden = r.value !== 'range' || !r.checked; if (!$('#svRange').hidden) $('#svRange').focus();
 }));
@@ -2897,6 +3204,11 @@ $('#svGo').onclick = async () => {
   }
   const name = ($('#svName').value.trim() || baseName() + '-edited').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
   const opts = { flatten: $('#svFlat').checked, scrub: $('#svScrub').checked };
+  if ($('#svPw').checked) {
+    const p1 = $('#svPw1').value, p2 = $('#svPw2').value, bad = !p1 ? 'Type a password, or turn off "Protect with a password".' : p1 !== p2 ? 'The two passwords are not the same.' : '';
+    if (bad) { $('#svPwBad').textContent = bad; $('#svPwBad').hidden = false; (p1 ? $('#svPw2') : $('#svPw1')).focus(); return; }
+    opts.password = p1;
+  }
   S.saving = true; $('#saveDlg').close();
   const res = await writePdf(name, () => buildPdf(only, opts));
   S.saving = false;
@@ -3854,6 +4166,7 @@ function recoveryMeta() {
 }
 async function writeRecovery() {
   if (!S.dirty || !S.pages.length || LEAVING) return;
+  if (S.sources.some(s => s.password)) return;   // a password-protected PDF is never copied into browser storage
   const id = curTab().id, srcs = S.sources, writes = [];
   srcs.forEach((src, i) => {
     if (!recoveryKept.has(src)) writes.push(st => st.put({ k: `src:${id}:${i}`, name: src.name, blank: src.blank || null, bytes: src.bytes }));
@@ -4296,6 +4609,8 @@ const TOOLS = [
   ]],
   ['Protect', [
     ['i-redact', 'Redact', 'Remove text and pictures for good, not just cover them.', () => setTool('redact')],
+    ['i-lock', 'Password protect', 'Save a copy that can only be opened with a password.', () => { if (!needDoc()) return; openSave(); $('#svPw').checked = true; showPwRow(); $('#svPw1').focus(); }],
+    ['i-lock', 'Remove a password', 'Open the PDF with its password, then save a copy that opens without one.', () => { if (!needDoc()) return; openSave(); $('#svPw').checked = false; showPwRow(); status('Saving with "Protect with a password" turned off makes a copy without the password.'); }],
     ['i-eyeoff', 'Remove document properties', 'Clear the title, author and hidden metadata when saving.', () => { openSave(); $('#svScrub').checked = true; }],
   ]],
   ['Document', [
@@ -6076,6 +6391,31 @@ if (new URLSearchParams(location.search).has('selftest')) (async () => {
     setTimeout(() => $('#usDiscard').click(), 50);   // second.pdf has unsaved changes: closing asks first
     await closeTab();
     ok('tabs: closing tabs goes back to the first', TABS.list.length === tabsBefore && S.fileName === firstName && snap() === firstSnap);
+
+    // Passwords: a protected copy needs its password, opens with it, and has the same content.
+    {
+      const PW = 'pässwörd 1', txt = async pdf => (await (await pdf.getPage(1)).getTextContent()).items.map(i => i.str).join(' ');
+      const plainPdf = await openPdf((await buildPdf()).bytes).promise, plainText = await txt(plainPdf), n = plainPdf.numPages;
+      const locked = (await buildPdf(null, { password: PW })).bytes;
+      let asked = false; try { await openPdf(locked.slice()).promise; } catch (e) { asked = e.name === 'PasswordException'; }
+      ok('password: other readers ask for the password', asked);
+      const withPw = await pdfjsLib.getDocument(PDFW ? { data: locked.slice(), password: PW, worker: PDFW, isEvalSupported: false } : { data: locked.slice(), password: PW, isEvalSupported: false }).promise;
+      ok('password: pdf.js opens it with the password, text intact', withPw.numPages === n && await txt(withPw) === plainText, await txt(withPw));
+      let wrong = null; try { await PdfCrypt.open(locked, 'not it'); } catch (e) { wrong = e; }
+      ok('password: a wrong password is refused', wrong && wrong.name === 'PasswordException' && wrong.wrong);
+      const back = await PdfCrypt.open(locked, PW), backPdf = await openPdf(back.bytes.slice()).promise;
+      ok('password: unlocked copy opens without a password, text intact', back.needsPassword && backPdf.numPages === n && await txt(backPdf) === plainText);
+      ok('password: a file without protection is left alone', await PdfCrypt.open((await buildPdf()).bytes, '') === null);
+      ok('password: md5 is right', [...PdfCrypt.md5(new TextEncoder().encode('The quick brown fox jumps over the lazy dog'))].map(b => b.toString(16).padStart(2, '0')).join('') === '9e107d9d372bb6826bd81d3542a419d6');
+      S.dirty = false; unlockPdf.answer = PW;
+      await openFiles([new File([locked], 'locked.pdf', { type: 'application/pdf' })], false);
+      ok('password: the editor opens it after asking', S.pages.length === n && S.sources[0].password === PW && !S.sources[0].encrypted);
+      openSave();
+      ok('password: saving keeps the password unless turned off', $('#svPw').checked && $('#svPw1').value === PW && !$('#svPwRow').hidden);
+      $('#svPw2').value = 'different'; $('#svGo').click();
+      ok('password: two different passwords are caught', $('#saveDlg').open && !$('#svPwBad').hidden);
+      $('#saveDlg').close(); S.dirty = false;
+    }
 
     // Show the saved result in the editor so a screenshot proves what the output looks like.
     S.dirty = false;

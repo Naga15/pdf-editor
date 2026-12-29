@@ -756,7 +756,7 @@
       <h3>Recent files <button id="recentClear" class="link">Clear list</button></h3>
       <div id="recentList" class="recent"></div>
     </div>
-    <p class="hfoot">Works offline · nothing leaves this computer · <button id="hAllTools" class="link">See all tools</button></p>
+    <p class="hfoot">Works offline · nothing leaves this computer · <button id="hAllTools" class="link">See all tools</button> · <button id="hAbout" class="link">About and updates</button></p>
   </div></div>
 </div>
 
@@ -962,6 +962,15 @@
       <p><kbd>Esc</kbd><span>Close panel, back to Select</span></p><p><kbd>?</kbd><span>This list</span></p></div>
   </div></div>
 </dialog>
+<dialog id="aboutDlg" class="dlg" style="width: 520px">
+  <div class="dlg-h"><h2>PDF Editor <span id="aboutVer"></span></h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-b">
+    <p><b>Your files stay on your computer.</b> PDF Editor works without the internet, and this page is locked so it cannot connect to anything: no uploads, no tracking, no ads, no account.</p>
+    <p class="note">Free and open source under the MIT licence (github.com/Naga15/pdf-editor). Provided "as is", without warranty of any kind. Keep copies of important files.</p>
+    <p class="note">This is version <span id="aboutVer2"></span>. <a href="https://github.com/Naga15/pdf-editor/releases/latest" target="_blank" rel="noopener">Check for updates</a> opens the download page in your browser. PDF Editor never checks by itself.</p>
+  </div>
+  <div class="dlg-f"><span class="spacer"></span><button type="button" class="btn primary" data-close>Done</button></div>
+</dialog>
 <dialog id="unsavedDlg" class="dlg" style="width: 460px">
   <div class="dlg-h"><h2 id="usTitle">Save changes?</h2><button class="btn icon" data-close title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button></div>
   <div class="dlg-b"><p id="usText" style="margin: 0; line-height: 1.5">If you don't save, your changes will be lost.</p></div>
@@ -1097,6 +1106,7 @@ const openPdf = data => pdfjsLib.getDocument(PDFW ? { data, worker: PDFW, isEval
   } else pdfjsLib.GlobalWorkerOptions.workerSrc = inl.dataset.src;
 })();
 
+const VERSION = '1.2.2';
 const $ = s => document.querySelector(s);
 const CSSFONT = {
   Helvetica: 'Arial, Helvetica, sans-serif',
@@ -3232,6 +3242,7 @@ $('#bMore').onclick = e => {
     { label: 'Print', icon: 'i-print', kbd: 'Ctrl+P', disabled: no, act: printDoc },
     '-',
     { label: 'Keyboard shortcuts', icon: 'i-help', kbd: '?', act: () => $('#keysDlg').showModal() },
+    { label: 'About PDF Editor and updates', icon: null, act: openAbout },
     { label: 'Warn before closing with unsaved changes', icon: warnOnClose() ? 'i-check' : null, act: () => setWarnOnClose(!warnOnClose()) },
     { label: 'Close document', icon: 'i-close', disabled: no, act: closeDoc },
   ], r.right - 290, r.bottom + 6);
@@ -3557,6 +3568,8 @@ document.querySelectorAll('#home [data-task]').forEach(b => { b.onclick = () => 
 $('#hOpen').onclick = () => pickPdfs('open');
 $('#hCombine').onclick = () => pickPdfs('combine');
 $('#hAllTools').onclick = () => openTools();
+function openAbout() { $('#aboutVer').textContent = $('#aboutVer2').textContent = VERSION; $('#aboutDlg').showModal(); }
+$('#hAbout').onclick = openAbout;
 (() => { const l = document.querySelector('link[rel=icon][sizes="192x192"]'); if (l) $('#homeLogo').src = l.href; else $('#homeLogo').remove(); })();
 
 function stashTab() {

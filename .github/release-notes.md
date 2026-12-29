@@ -1,5 +1,9 @@
 A free PDF editor that runs entirely on your own computer. Your files are never uploaded: the editor blocks every internet connection.
 
+**New in 1.2.2**: **About PDF Editor and updates** (in the **⋯** menu) shows the version and a **Check for updates** link that opens this page. The editor still never connects to anything by itself.
+
+**Mac without the warning**: paste `curl -fsSL https://naga15.github.io/local-apps/install-mac.sh | bash` into Terminal to install all seven Local Apps, checked against their SHA-256 checksums. Or use the app in your browser at https://naga15.github.io/local-apps/pdf/.
+
 **New in 1.2.1**: the **Find** and **Print** buttons show their names, like the other buttons (on narrow windows they shrink back to icons).
 
 **New in 1.2**
